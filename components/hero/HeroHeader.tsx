@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
@@ -116,7 +117,82 @@ export function HeroHeader() {
 
   return (
     <>
-      {/* MOBILE INSTAGRAM CORNER (< md): 44px rounded-square + 64x28 notch, tap-hold expands label */}
+      {/* MOBILE TOP-LEFT LOGO CORNER (< md): single cut + jyLogo.png */}
+      <div className="md:hidden absolute top-0 left-0 z-40">
+        <svg
+          className="pointer-events-none block"
+          width="64"
+          height="58"
+          viewBox="0 0 64 58"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M64 0 H0 V58 C0 51.373 5.373 46 12 46 H38 C46.837 46 54 38.837 54 30 V10 C54 4.477 58.477 0 64 0 Z"
+            fill="#EDE3D8"
+          />
+        </svg>
+        <a
+          href="#top"
+          onClick={(e) => handleNavClick(e, "#top")}
+          aria-label="Jesus Youth Pala Home"
+          className="ig-corner-link absolute top-[6px] left-[6px] w-[44px] h-[44px] rounded-xl flex items-center justify-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Image
+            src="/jyLogo.png"
+            alt="Jesus Youth Logo"
+            width={32}
+            height={32}
+            priority
+            className="w-8 h-8 object-contain rounded-full"
+          />
+        </a>
+      </div>
+
+      {/* DESKTOP TOP-LEFT LOGO CORNER (md+): single cut + jyLogo.png */}
+      <motion.div
+        className="hidden md:block absolute top-0 left-0 z-40"
+        initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: prefersReducedMotion
+            ? MOTION_DURATIONS.reduced
+            : MOTION_DURATIONS.base,
+          delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
+          ease: MOTION_EASINGS.reveal,
+        }}
+      >
+        <svg
+          className="pointer-events-none block"
+          width="92"
+          height="84"
+          viewBox="0 0 92 84"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M92 0 H0 V84 C0 75.163 7.163 68 16 68 H52 C65.255 68 76 57.255 76 44 V16 C76 7.163 83.163 0 92 0 Z"
+            fill="#EDE3D8"
+          />
+        </svg>
+        <a
+          href="#top"
+          onClick={(e) => handleNavClick(e, "#top")}
+          aria-label="Jesus Youth Pala Home"
+          className="ig-corner-link absolute top-[10px] left-[10px] w-[52px] h-[52px] rounded-2xl flex items-center justify-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        >
+          <Image
+            src="/jyLogo.png"
+            alt="Jesus Youth Logo"
+            width={38}
+            height={38}
+            priority
+            className="w-[38px] h-[38px] object-contain rounded-full"
+          />
+        </a>
+      </motion.div>
+
+      {/* MOBILE INSTAGRAM CORNER (< md): single cut + 44px rounded-square, tap-hold expands label */}
       <div
         className="md:hidden absolute top-0 right-0 z-40"
         onTouchStart={() => setMobileIgHold(true)}
@@ -126,13 +202,13 @@ export function HeroHeader() {
         <svg
           className="pointer-events-none block origin-top-right"
           width="64"
-          height="28"
-          viewBox="0 0 64 28"
+          height="58"
+          viewBox="0 0 64 58"
           fill="none"
           aria-hidden="true"
         >
           <path
-            d="M8 0 H64 V28 C64 22 59 18 53 18 H26 C18 18 12 12 8 0 Z"
+            d="M0 0 H64 V58 C64 51.373 58.627 46 52 46 H26 C17.163 46 10 38.837 10 30 V10 C10 4.477 5.523 0 0 0 Z"
             fill="#EDE3D8"
           />
         </svg>
@@ -159,7 +235,7 @@ export function HeroHeader() {
         </motion.a>
       </div>
 
-      {/* DESKTOP SIGNATURE INSTAGRAM CORNER (md+) */}
+      {/* DESKTOP SIGNATURE INSTAGRAM CORNER (md+): single cut */}
       <motion.div
         className="ig-corner-wrap hidden md:block absolute top-0 right-0 z-40"
         initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
@@ -179,16 +255,16 @@ export function HeroHeader() {
       >
         <motion.svg
           className="pointer-events-none block origin-top-right"
-          width="136"
-          height="92"
-          viewBox="0 0 136 92"
+          width="96"
+          height="84"
+          viewBox="0 0 96 84"
           fill="none"
           aria-hidden="true"
-          animate={{ scaleX: igExpanded ? 1.78 : 1 }}
+          animate={{ scaleX: igExpanded ? 1.85 : 1 }}
           transition={igTransition}
         >
           <path
-            d="M16 0 H136 V92 C136 83.163 128.837 76 120 76 H80 C71.163 76 64 68.837 64 60 V56 C64 47.163 56.837 40 48 40 H32 C23.163 40 16 32.837 16 24 V16 C16 7.163 8.837 0 0 0 H16Z"
+            d="M0 0 H96 V84 C96 75.163 88.837 68 80 68 H44 C30.745 68 20 57.255 20 44 V16 C20 7.163 12.837 0 4 0 H0 Z"
             fill="#EDE3D8"
           />
         </motion.svg>
@@ -200,7 +276,7 @@ export function HeroHeader() {
           aria-label="Jesus Youth Pala on Instagram"
           animate={{ width: igExpanded ? 152 : 52 }}
           transition={igTransition}
-          className="ig-corner-link absolute top-[12px] right-[12px] h-[52px] rounded-2xl flex items-center justify-end px-4 gap-gutter-sm overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="ig-corner-link absolute top-[10px] right-[10px] h-[52px] rounded-2xl flex items-center justify-end px-4 gap-gutter-sm overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <motion.span
             className="font-label text-label-sm text-on-surface whitespace-nowrap"
@@ -227,10 +303,10 @@ export function HeroHeader() {
           delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
           ease: MOTION_EASINGS.reveal,
         }}
-        className={`relative z-30 w-full h-14 md:h-auto px-5 pr-16 md:px-12 md:pr-[168px] lg:px-16 xl:px-20 flex items-center justify-between gap-gutter-lg transition-[padding,border-color] duration-300 ${
+        className={`relative z-30 w-full h-14 md:h-auto pl-[76px] pr-16 md:pl-[112px] md:pr-[124px] lg:pl-[124px] lg:pr-[128px] flex items-center justify-between gap-gutter-lg transition-[padding,border-color] duration-300 ${
           scrolled
-            ? "md:pt-8 md:pb-3 border-b border-primary/20"
-            : "md:pt-10 border-b border-transparent"
+            ? "md:pt-6 md:pb-3 border-b border-primary/20"
+            : "md:pt-8 border-b border-transparent"
         }`}
       >
         <a
@@ -238,10 +314,7 @@ export function HeroHeader() {
           onClick={(e) => handleNavClick(e, "#top")}
           className="inline-flex items-center gap-gutter-sm shrink-0 min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs"
         >
-          <span className="w-7 h-7 rounded-full border border-primary flex items-center justify-center font-display text-label-sm text-on-surface leading-none">
-            JY
-          </span>
-          <span className="hidden xs:inline font-label text-label-xs uppercase text-on-surface">
+          <span className="font-label text-label-xs uppercase text-on-surface">
             JESUS YOUTH PALA
           </span>
         </a>
