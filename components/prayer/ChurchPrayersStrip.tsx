@@ -34,18 +34,18 @@ export function ChurchPrayersStrip() {
           </button>
         </div>
 
-        <div className="mt-gutter-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-primary/25">
+        <div className="mt-gutter-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-primary/25">
           {CHURCH_PRAYERS.map((prayer, idx) => (
             <button
               key={prayer.num}
               type="button"
               onClick={() => setActivePrayer(prayer)}
-              className={`lg:col-span-3 py-gutter-md sm:py-gutter-sm text-left group block cursor-pointer ${
+              className={`lg:col-span-3 min-h-[44px] py-4 md:py-gutter-sm text-left group block cursor-pointer ${
                 idx === 0
-                  ? "sm:pr-gutter-lg"
+                  ? "md:pr-gutter-lg"
                   : idx === CHURCH_PRAYERS.length - 1
-                  ? "sm:pl-gutter-lg"
-                  : "sm:px-gutter-lg"
+                  ? "md:pl-gutter-lg"
+                  : "md:px-gutter-lg"
               }`}
             >
               <span className="font-label text-label-sm text-on-surface-muted tabular-nums">

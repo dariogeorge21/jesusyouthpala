@@ -9,7 +9,7 @@ import { MOTION_STAGGER } from "@/lib/motion/tokens";
 export function PrayerCornerSection() {
   return (
     <section id="prayer-corner" className="w-full chapel-bg">
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-about-top">
+      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
         {/* HEADER ROW */}
         <header>
           <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
@@ -25,11 +25,11 @@ export function PrayerCornerSection() {
 
           <div className="mt-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end">
             <div className="lg:col-span-7">
-              <MaskHeading className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+              <MaskHeading className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface text-balance">
                 Pray with us, <em className="italic">pray for one another.</em>
               </MaskHeading>
               <Reveal direction="up" delay={MOTION_STAGGER.default}>
-                <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[480px] text-pretty">
+                <p className="mt-gutter-md font-body text-[16px] md:text-body-sm leading-[1.6] text-on-surface-muted max-w-[480px] text-pretty">
                   Share an intention, hold others in prayer, count your Hail
                   Marys, and discover the prayers of the Church.
                 </p>

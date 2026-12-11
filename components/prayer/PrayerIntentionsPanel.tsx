@@ -101,31 +101,31 @@ export function PrayerIntentionsPanel() {
               value={intentionText}
               onChange={(e) => setIntentionText(e.target.value)}
               placeholder="What would you like us to pray for?"
-              className="w-full bg-transparent border-0 p-0 font-body text-body-sm text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none"
+              className="w-full bg-transparent border-0 p-0 font-body text-[16px] text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none"
             />
           </div>
 
-          <fieldset className="flex flex-wrap items-center gap-gutter-lg">
+          <fieldset className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-gutter-lg">
             <legend className="sr-only">Intention visibility</legend>
-            <label className="inline-flex items-center gap-gutter-sm cursor-pointer font-body text-body-xs text-on-surface">
+            <label className="min-h-[48px] inline-flex items-center gap-gutter-sm cursor-pointer font-body text-[16px] sm:text-body-xs text-on-surface">
               <input
                 type="radio"
                 name="privacy"
                 value="community"
                 checked={privacy === "community"}
                 onChange={() => setPrivacy("community")}
-                className="w-4 h-4 accent-primary"
+                className="w-5 h-5 accent-primary"
               />
               <span>Share with the community</span>
             </label>
-            <label className="inline-flex items-center gap-gutter-sm cursor-pointer font-body text-body-xs text-on-surface-muted">
+            <label className="min-h-[48px] inline-flex items-center gap-gutter-sm cursor-pointer font-body text-[16px] sm:text-body-xs text-on-surface-muted">
               <input
                 type="radio"
                 name="privacy"
                 value="team"
                 checked={privacy === "team"}
                 onChange={() => setPrivacy("team")}
-                className="w-4 h-4 accent-primary"
+                className="w-5 h-5 accent-primary"
               />
               <span>Only the Intercession Team</span>
             </label>
@@ -179,7 +179,7 @@ export function PrayerIntentionsPanel() {
                   <button
                     type="button"
                     onClick={() => togglePrayed(item.id)}
-                    className="inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
                   >
                     <motion.span
                       className="inline-flex"

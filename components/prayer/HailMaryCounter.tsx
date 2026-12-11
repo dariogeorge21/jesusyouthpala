@@ -264,7 +264,7 @@ export function HailMaryCounter() {
 
           <div className="mt-gutter-lg flex flex-wrap items-center justify-center gap-gutter-md">
             <div
-              className="flex items-center gap-gutter-sm sm:gap-gutter-md"
+              className="grid grid-cols-5 sm:flex items-center gap-3 sm:gap-gutter-md min-h-[44px] py-1"
               aria-label={`Rosary decade progress: ${beadCount} of 10`}
             >
               {Array.from({ length: 10 }).map((_, i) => {
@@ -327,11 +327,7 @@ export function HailMaryCounter() {
                 incrementHailMary();
               }
             }}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={() => setIsDragging(false)}
-            className="relative w-full max-w-[460px] h-16 rounded-full bg-surface-container/60 border border-primary/30 flex items-center px-1 overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
+            className="relative w-full max-w-[460px] h-14 rounded-full bg-surface-container/60 border border-primary/30 flex items-center px-1 overflow-hidden select-none"
           >
             <div
               className={`absolute inset-0 slide-trail rounded-full pointer-events-none origin-left ${
@@ -343,14 +339,18 @@ export function HailMaryCounter() {
             />
 
             <span
-              className="relative z-10 w-full text-center font-body text-body-xs text-on-surface pointer-events-none transition-opacity"
+              className="relative z-10 w-full text-center font-body text-[14px] text-on-surface pointer-events-none transition-opacity"
               style={{ opacity: Math.max(0, 1 - sliderRatio * 1.4) }}
             >
               Slide to pray a Hail Mary
             </span>
 
             <motion.div
-              className="absolute z-20 left-1 top-1 w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center knob-glow pointer-events-none"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={() => setIsDragging(false)}
+              className="absolute z-20 left-0 top-0 w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center knob-glow cursor-grab active:cursor-grabbing touch-none"
               animate={{
                 x: knobX,
                 scale: completionGlow && !prefersReducedMotion ? [1, 1.12, 1] : 1,
@@ -387,7 +387,7 @@ export function HailMaryCounter() {
             <button
               type="button"
               onClick={incrementHailMary}
-              className="inline-flex items-center gap-gutter-xs font-meta text-meta-sm text-on-surface-muted hover:text-on-surface transition-colors cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-gutter-xs font-meta text-meta-sm text-on-surface-muted hover:text-on-surface transition-colors cursor-pointer"
             >
               <svg
                 width="16"
@@ -408,7 +408,7 @@ export function HailMaryCounter() {
             <button
               type="button"
               onClick={resetToday}
-              className="font-meta text-meta-sm text-on-surface-muted hover:text-on-surface border-b border-transparent hover:border-primary/40 transition-colors cursor-pointer"
+              className="min-h-[44px] px-2 font-meta text-meta-sm text-on-surface-muted hover:text-on-surface border-b border-transparent hover:border-primary/40 transition-colors cursor-pointer"
             >
               Reset
             </button>
