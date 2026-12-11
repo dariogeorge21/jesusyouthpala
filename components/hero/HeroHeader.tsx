@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 import { InstagramIcon } from "@/components/ui/Icons";
 import { HERO_NAV_ITEMS } from "@/lib/landing-data";
@@ -18,6 +18,12 @@ export function HeroHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [activeHref, setActiveHref] = useState<string>("");
   const [igExpanded, setIgExpanded] = useState(false);
+  const [mobileIgHold, setMobileIgHold] = useState(false);
+
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
   const { scrollTo } = useSmoothScroll();
   const { prefersReducedMotion } = useMotionPrefs();
 
@@ -53,6 +59,46 @@ export function HeroHeader() {
     return () => observer.disconnect();
   }, []);
 
+  // Lock body scroll, trap focus, and handle Escape when mobile overlay is open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        menuBtnRef.current?.focus();
+        return;
+      }
+
+      if (e.key === "Tab" && overlayRef.current) {
+        const focusables = overlayRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
@@ -70,9 +116,52 @@ export function HeroHeader() {
 
   return (
     <>
-      {/* SIGNATURE INSTAGRAM CORNER */}
+      {/* MOBILE INSTAGRAM CORNER (< md): 44px rounded-square + 64x28 notch, tap-hold expands label */}
+      <div
+        className="md:hidden absolute top-0 right-0 z-40"
+        onTouchStart={() => setMobileIgHold(true)}
+        onTouchEnd={() => setMobileIgHold(false)}
+        onTouchCancel={() => setMobileIgHold(false)}
+      >
+        <svg
+          className="pointer-events-none block origin-top-right"
+          width="64"
+          height="28"
+          viewBox="0 0 64 28"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M8 0 H64 V28 C64 22 59 18 53 18 H26 C18 18 12 12 8 0 Z"
+            fill="#EDE3D8"
+          />
+        </svg>
+        <motion.a
+          href="https://instagram.com/jesusyouthpala"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Jesus Youth Pala on Instagram"
+          animate={{ width: mobileIgHold ? 138 : 44 }}
+          transition={igTransition}
+          className="ig-corner-link absolute top-[6px] right-[6px] h-[44px] rounded-xl flex items-center justify-end px-3 gap-2 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <motion.span
+            className="font-label text-label-xs text-on-surface whitespace-nowrap"
+            animate={{
+              opacity: mobileIgHold ? 1 : 0,
+              x: mobileIgHold ? 0 : 6,
+            }}
+            transition={igTransition}
+          >
+            Instagram ↗
+          </motion.span>
+          <InstagramIcon className="shrink-0 text-on-surface w-[18px] h-[18px]" />
+        </motion.a>
+      </div>
+
+      {/* DESKTOP SIGNATURE INSTAGRAM CORNER (md+) */}
       <motion.div
-        className="ig-corner-wrap hidden sm:block absolute top-0 right-0 z-40"
+        className="ig-corner-wrap hidden md:block absolute top-0 right-0 z-40"
         initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{
@@ -138,21 +227,21 @@ export function HeroHeader() {
           delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
           ease: MOTION_EASINGS.reveal,
         }}
-        className={`relative z-30 w-full px-6 sm:px-10 lg:px-16 xl:px-20 sm:pr-[168px] flex items-center justify-between gap-gutter-lg transition-[padding,border-color] duration-300 ${
+        className={`relative z-30 w-full h-14 md:h-auto px-5 pr-16 md:px-12 md:pr-[168px] lg:px-16 xl:px-20 flex items-center justify-between gap-gutter-lg transition-[padding,border-color] duration-300 ${
           scrolled
-            ? "pt-5 pb-3 lg:pt-8 lg:pb-3 border-b border-primary/20"
-            : "pt-7 lg:pt-10 border-b border-transparent"
+            ? "md:pt-8 md:pb-3 border-b border-primary/20"
+            : "md:pt-10 border-b border-transparent"
         }`}
       >
         <a
           href="#top"
           onClick={(e) => handleNavClick(e, "#top")}
-          className="inline-flex items-center gap-gutter-sm shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs"
+          className="inline-flex items-center gap-gutter-sm shrink-0 min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs"
         >
           <span className="w-7 h-7 rounded-full border border-primary flex items-center justify-center font-display text-label-sm text-on-surface leading-none">
             JY
           </span>
-          <span className="font-label text-label-xs uppercase text-on-surface">
+          <span className="hidden xs:inline font-label text-label-xs uppercase text-on-surface">
             JESUS YOUTH PALA
           </span>
         </a>
@@ -197,48 +286,119 @@ export function HeroHeader() {
           </ul>
         </nav>
 
+        {/* Mobile hairline-framed menu button (44px target, two-line hairline icon) */}
         <button
+          ref={menuBtnRef}
           type="button"
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          onClick={() => setMobileMenuOpen(true)}
           aria-expanded={mobileMenuOpen}
-          aria-label="Toggle navigation menu"
-          className="lg:hidden inline-flex items-center gap-2 border border-primary/40 rounded-xs px-3 py-1.5 font-label text-label-xs uppercase text-on-surface cursor-pointer"
+          aria-controls="mobile-nav-overlay"
+          aria-label="Open navigation menu"
+          className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center gap-2 border border-primary/40 rounded-xs px-3 font-label text-label-xs uppercase text-on-surface active:bg-warm-sand/60 cursor-pointer"
         >
-          <span>{mobileMenuOpen ? "Close" : "Menu"}</span>
+          <span className="flex flex-col gap-[5px]" aria-hidden="true">
+            <span className="block w-4 h-[1px] bg-primary" />
+            <span className="block w-4 h-[1px] bg-primary" />
+          </span>
+          <span className="sr-only sm:not-sr-only">Menu</span>
         </button>
       </motion.header>
 
-      {/* Mobile Nav Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden relative z-40 mx-6 mt-2 rounded-card bg-warm-off-white/95 backdrop-blur-md border border-primary/20 p-5 shadow-lg">
-          <ul className="flex flex-col gap-3">
-            {HERO_NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <a
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href)}
-                  className="flex items-center justify-between py-1 font-label text-label-sm uppercase text-on-surface border-b border-primary/15"
-                >
-                  <span>{item.label}</span>
-                  <span className="text-on-surface-muted tabular-nums">
-                    {item.index}
-                  </span>
-                </a>
-              </li>
-            ))}
-            <li className="pt-1">
+      {/* FULL-SCREEN WARM IVORY MOBILE OVERLAY */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            id="mobile-nav-overlay"
+            ref={overlayRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile Navigation"
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : MOTION_DURATIONS.fast,
+              ease: MOTION_EASINGS.reveal,
+            }}
+            className="fixed inset-0 z-50 bg-warm-off-white flex flex-col justify-between px-5 py-6 overflow-y-auto"
+            style={{
+              paddingTop: "max(1.25rem, env(safe-area-inset-top))",
+              paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+            }}
+          >
+            {/* Overlay Top Bar */}
+            <div className="flex items-center justify-between border-b border-primary/25 pb-4">
+              <span className="font-label text-label-xs uppercase text-on-surface-muted">
+                JESUS YOUTH PALA · MENU
+              </span>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  menuBtnRef.current?.focus();
+                }}
+                aria-label="Close navigation menu"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center gap-2 border border-primary/40 rounded-xs px-3 font-label text-label-xs uppercase text-on-surface active:bg-warm-sand/60 cursor-pointer"
+              >
+                <span aria-hidden="true" className="text-base leading-none">
+                  ×
+                </span>
+                <span>CLOSE</span>
+              </button>
+            </div>
+
+            {/* Overlay Links: Fraunces 32-36px with 40ms stagger */}
+            <nav aria-label="Mobile Navigation Links" className="my-auto py-8">
+              <ul className="flex flex-col divide-y divide-primary/20 border-t border-b border-primary/20">
+                {HERO_NAV_ITEMS.map((item, idx) => (
+                  <motion.li
+                    key={item.href}
+                    initial={
+                      prefersReducedMotion ? false : { opacity: 0, y: 12 }
+                    }
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: prefersReducedMotion
+                        ? 0
+                        : MOTION_DURATIONS.fast,
+                      delay: prefersReducedMotion ? 0 : idx * 0.04,
+                      ease: MOTION_EASINGS.reveal,
+                    }}
+                  >
+                    <a
+                      href={item.href}
+                      onClick={(e) => handleNavClick(e, item.href)}
+                      className="min-h-[56px] py-3 flex items-baseline justify-between gap-4 font-display text-[32px] sm:text-[36px] leading-[1.15] text-on-surface active:text-on-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <span>{item.label}</span>
+                      <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                        {item.index}
+                      </span>
+                    </a>
+                  </motion.li>
+                ))}
+              </ul>
+            </nav>
+
+            {/* Overlay Footer */}
+            <div className="border-t border-primary/25 pt-4 flex items-center justify-between">
               <a
                 href="https://instagram.com/jesusyouthpala"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 font-label text-label-sm uppercase text-on-surface"
+                className="min-h-[44px] inline-flex items-center gap-2 font-label text-label-sm uppercase text-on-surface"
               >
-                <span>Instagram ↗</span>
+                <span>Instagram</span>
+                <span aria-hidden="true">↗</span>
               </a>
-            </li>
-          </ul>
-        </div>
-      )}
+              <span className="font-meta text-meta-sm text-on-surface-muted">
+                Pala, Kerala
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

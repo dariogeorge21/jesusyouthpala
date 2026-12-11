@@ -23,6 +23,11 @@ export function HeroThreeCanvas({
     const frame = frameRef.current;
     if (!canvas || !frame) return;
 
+    // Disable Three.js below md (768px); static SVG layer renders instead
+    if (window.innerWidth < 768) {
+      return;
+    }
+
     let renderer: THREE.WebGLRenderer | null = null;
     let animationFrameId = 0;
     let isOffscreen = false;
