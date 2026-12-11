@@ -23,30 +23,25 @@ export function TeamsSection() {
   const { scrollTo } = useSmoothScroll();
 
   useEffect(() => {
+    if (!prefersReducedMotion) return;
+    cardRefs.current.forEach((card, idx) => {
+      if (!card) return;
+      const offset = idx - activeIndex;
+      card.style.transform =
+        offset === 0
+          ? "translate3d(0, 0, 0) scale(1)"
+          : offset < 0
+            ? `translate3d(0, ${Math.max(-2, offset) * 20}px, 0) scale(0.96)`
+            : `translate3d(0, ${Math.min(2, offset) * 20}px, 0) scale(0.96)`;
+      card.style.opacity = offset === 0 ? "1" : "0.75";
+      card.style.zIndex = String(30 - Math.abs(offset));
+      card.style.pointerEvents = offset === 0 ? "auto" : "none";
+    });
+  }, [prefersReducedMotion, activeIndex]);
+
+  useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
-
-    // Below md (768px), mobile uses a vertical stacked layout without GSAP pinning
-    if (window.innerWidth < 768) {
-      return;
-    }
-
-    if (prefersReducedMotion) {
-      // Under reduced motion, disable pinning and keep Card 01 or clicked card clean
-      cardRefs.current.forEach((card, idx) => {
-        if (!card) return;
-        const offset = idx - activeIndex;
-        card.style.transform =
-          offset === 0
-            ? "translate3d(0, 0, 0) scale(1)"
-            : offset < 0
-              ? `translate3d(0, ${Math.max(-2, offset) * 20}px, 0) scale(0.96)`
-              : `translate3d(0, ${Math.min(2, offset) * 20}px, 0) scale(0.96)`;
-        card.style.opacity = offset === 0 ? "1" : "0.75";
-        card.style.zIndex = String(30 - Math.abs(offset));
-      });
-      return;
-    }
+    if (!stage || prefersReducedMotion) return;
 
     const total = TEAMS_DATA.length;
     const ctx = gsap.context(() => {
@@ -74,7 +69,7 @@ export function TeamsSection() {
           if (delta < 0) {
             // Past card compresses upward to a sliver (scale 0.96, translateY -40px)
             const pastT = Math.min(1, Math.abs(delta));
-            translateY = -40 * Math.min(1.6, Math.abs(delta));
+            translateY = -36 * Math.min(1.6, Math.abs(delta));
             scale = 1 - 0.04 * pastT;
             opacity = Math.max(0.45, 1 - 0.35 * pastT);
             zIndex = Math.round(30 - Math.abs(delta) * 2);
@@ -82,7 +77,7 @@ export function TeamsSection() {
           } else if (delta > 0) {
             // Upcoming card rises from below and scales to 100%
             const nextT = Math.min(1, delta);
-            translateY = nextT * 48 + Math.max(0, delta - 1) * 22;
+            translateY = nextT * 42 + Math.max(0, delta - 1) * 20;
             scale = 1 - nextT * 0.05;
             opacity = delta <= 2.4 ? 1 - Math.max(0, delta - 1) * 0.22 : 0;
             zIndex = Math.round(30 - delta * 2);
@@ -103,7 +98,8 @@ export function TeamsSection() {
       triggerRef.current = ScrollTrigger.create({
         trigger: stage,
         start: "top top",
-        end: () => `+=${window.innerHeight * 5}`, // ~600vh total pinned sequence
+        end: () =>
+          `+=${window.innerHeight * (window.innerWidth < 768 ? 3.5 : 5)}`,
         pin: true,
         scrub: 0.5,
         anticipatePin: 1,
@@ -118,7 +114,7 @@ export function TeamsSection() {
       triggerRef.current = null;
       ctx.revert();
     };
-  }, [prefersReducedMotion, activeIndex]);
+  }, [prefersReducedMotion]);
 
   const scrollToTeam = (idx: number) => {
     if (prefersReducedMotion || !triggerRef.current) {
@@ -141,123 +137,10 @@ export function TeamsSection() {
       ref={sectionRef}
       className="relative w-full bg-warm-off-white"
     >
-      {/* MOBILE STACKED LAYOUT (< md): no pinning, horizontal underline index + 8 stacked cards */}
-      <div className="md:hidden px-5 py-[var(--spacing-section-py)]">
-        <div className="border-t border-primary/30 pt-gutter-md flex items-center justify-between">
-          <SectionIndex
-            target={3}
-            label="OUR TEAMS"
-            className="font-label text-label-sm uppercase text-on-surface-muted"
-          />
-          <span className="font-label text-label-xs uppercase text-on-surface tabular-nums">
-            01 – 08
-          </span>
-        </div>
-
-        <MaskHeading className="mt-4 font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface">
-          Eight teams, <em className="italic">one mission.</em>
-        </MaskHeading>
-
-        <p className="mt-3 font-body text-[16px] leading-[1.6] text-on-surface-muted text-pretty">
-          The people and ministries who carry Jesus Youth Pala forward, from
-          campuses and parishes to music, prayer and mission.
-        </p>
-
-        {/* Horizontal chip-free text index with active underline */}
-        <nav
-          aria-label="Team Index"
-          className="mt-6 flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-primary/20 pb-2"
-        >
-          {TEAMS_DATA.map((team, idx) => {
-            const isActive = idx === activeIndex;
-            return (
-              <a
-                key={team.num}
-                href={`#team-card-${team.num}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  setActiveIndex(idx);
-                  scrollTo(`#team-card-${team.num}`);
-                }}
-                className={`shrink-0 min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-xs uppercase whitespace-nowrap border-b-2 transition-colors ${
-                  isActive
-                    ? "border-primary text-on-surface font-semibold"
-                    : "border-transparent text-on-surface-muted"
-                }`}
-              >
-                <span className="tabular-nums">{team.num}</span>
-                <span>{team.name}</span>
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* 8 vertical full-width cards with 24px gap */}
-        <div className="mt-6 flex flex-col gap-6">
-          {TEAMS_DATA.map((team) => (
-            <article
-              key={team.num}
-              id={`team-card-${team.num}`}
-              className="glass-card-active rounded-deck p-6 flex flex-col justify-between gap-6"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-card text-[48px] sculpted-num tabular-nums leading-none">
-                  {team.num}
-                </span>
-                <span className="font-label text-label-xs uppercase text-on-surface-muted">
-                  {team.category}
-                </span>
-              </div>
-
-              <div>
-                <h3 className="font-display text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.15] text-on-surface">
-                  {team.name}
-                </h3>
-                <p className="mt-2 font-body text-[16px] leading-[1.6] text-on-surface-muted text-pretty">
-                  {team.description}
-                </p>
-              </div>
-
-              <div className="border-t border-primary/20 pt-4 flex flex-col items-stretch gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0">
-                    <span className="font-title text-body-sm text-on-surface">
-                      {team.coordinatorInitials}
-                    </span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-label text-[11px] uppercase text-on-surface-muted">
-                      TEAM COORDINATOR
-                    </span>
-                    <span className="font-body text-[16px] font-medium text-on-surface">
-                      {team.coordinatorName}
-                    </span>
-                  </div>
-                </div>
-
-                <a
-                  href={team.href}
-                  onClick={(e) => {
-                    if (team.href.startsWith("#")) {
-                      e.preventDefault();
-                      scrollTo(team.href);
-                    }
-                  }}
-                  className="w-full h-12 rounded-xl bg-primary text-on-primary font-label text-label-sm uppercase flex items-center justify-center gap-2 active:bg-on-secondary transition-colors"
-                >
-                  <span>Explore the team</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-
-      {/* DESKTOP PINNED STAGE (md+) */}
+      {/* Pinned viewport stage (desktop & mobile) */}
       <div
         ref={stageRef}
-        className="hidden md:flex relative min-h-[100dvh] w-full overflow-hidden items-center py-10 lg:py-12"
+        className="flex relative min-h-[100svh] w-full overflow-hidden items-center py-5 sm:py-8 lg:py-12"
       >
         {/* LAYER 0: Large sculptural 3D matte ribbon with subtle scroll translate & rotate */}
         <div
@@ -341,7 +224,7 @@ export function TeamsSection() {
         </div>
 
         {/* LAYER 1: Full-width 12-column grid */}
-        <div className="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-20 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-center">
+        <div className="relative z-10 w-full px-5 md:px-12 lg:px-16 xl:px-20 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-gutter-lg items-center">
           {/* LEFT ZONE (columns 1-4): Pinned Index & Progress */}
           <aside className="lg:col-span-4 flex flex-col justify-between lg:min-h-[640px]">
             <div>
@@ -356,7 +239,7 @@ export function TeamsSection() {
                 </span>
               </div>
 
-              <MaskHeading className="mt-3 lg:mt-gutter-lg font-display text-[28px] sm:text-[36px] lg:text-display-md text-on-surface">
+              <MaskHeading className="mt-2.5 lg:mt-gutter-lg font-display text-[28px] sm:text-[34px] lg:text-display-md leading-[1.08] text-on-surface">
                 Eight teams, <em className="italic">one mission.</em>
               </MaskHeading>
 
@@ -409,7 +292,7 @@ export function TeamsSection() {
                 })}
               </nav>
 
-              {/* Mobile Compact Horizontal Progress Bar */}
+              {/* Mobile Compact Horizontal Progress Bar + Step Controls */}
               <div className="lg:hidden mt-3 flex items-center gap-3">
                 <div className="flex-1 h-[2px] bg-primary/20 overflow-hidden rounded-full">
                   <div
@@ -417,7 +300,7 @@ export function TeamsSection() {
                     style={{ transform: `scaleX(${progressPct / 100})` }}
                   />
                 </div>
-                <span className="font-label text-[10px] uppercase text-on-surface-muted whitespace-nowrap">
+                <span className="font-label text-[11px] uppercase text-on-surface-muted whitespace-nowrap">
                   Scroll to explore
                 </span>
               </div>
@@ -463,8 +346,8 @@ export function TeamsSection() {
             </div>
           </aside>
 
-          {/* RIGHT ZONE (columns 5-12): Scrubbed Card Stack */}
-          <div className="lg:col-span-8 relative h-[430px] sm:h-[490px] lg:h-[660px] flex items-center justify-end">
+          {/* RIGHT ZONE (columns 5-12): Scrubbed Card Stack (desktop & mobile) */}
+          <div className="lg:col-span-8 relative h-[430px] sm:h-[470px] lg:h-[660px] flex items-center justify-end">
             <div className="relative w-full h-full">
               {TEAMS_DATA.map((team, idx) => {
                 const isActive = idx === activeIndex;
@@ -480,13 +363,13 @@ export function TeamsSection() {
                     onFocus={() => {
                       if (!isActive) scrollToTeam(idx);
                     }}
-                    className={`absolute left-0 right-0 top-[36px] sm:top-[48px] lg:top-[64px] h-[360px] sm:h-[410px] lg:h-[530px] rounded-deck p-6 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden will-change-transform ${
+                    className={`absolute left-0 right-0 top-[28px] sm:top-[42px] lg:top-[64px] h-[360px] sm:h-[400px] lg:h-[530px] rounded-deck p-5 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden will-change-transform ${
                       isActive ? "glass-card-active" : team.tintClass
                     }`}
                   >
                     {/* Faint circular linework */}
                     <svg
-                      className="pointer-events-none absolute top-0 right-0 w-[200px] sm:w-[260px] lg:w-[340px] h-[200px] sm:h-[260px] lg:h-[340px] opacity-35"
+                      className="pointer-events-none absolute top-0 right-0 w-[180px] sm:w-[260px] lg:w-[340px] h-[180px] sm:h-[260px] lg:h-[340px] opacity-35"
                       viewBox="0 0 340 340"
                       fill="none"
                       aria-hidden="true"
@@ -498,7 +381,7 @@ export function TeamsSection() {
 
                     {/* Top Row */}
                     <div className="relative z-10 flex items-start justify-between">
-                      <span className="font-card text-[56px] sm:text-[84px] lg:text-card-num-lg sculpted-num tabular-nums select-none">
+                      <span className="font-card text-[52px] sm:text-[84px] lg:text-card-num-lg sculpted-num tabular-nums select-none">
                         {team.num}
                       </span>
                       <span className="font-label text-label-xs uppercase text-on-surface-muted pt-gutter-xs">
@@ -511,7 +394,7 @@ export function TeamsSection() {
                       <h3 className="font-display text-[28px] sm:text-[42px] lg:text-display-sm text-on-surface">
                         {team.name}
                       </h3>
-                      <p className="mt-2 sm:mt-gutter-md font-body text-body-xs sm:text-body-md text-on-surface-muted max-w-[440px] text-pretty">
+                      <p className="mt-2 sm:mt-gutter-md font-body text-[15px] sm:text-body-md leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
                         {team.description}
                       </p>
                     </div>
@@ -525,7 +408,7 @@ export function TeamsSection() {
                           </span>
                         </div>
                         <div className="flex flex-col">
-                          <span className="font-label text-[10px] sm:text-label-xs uppercase text-on-surface-muted">
+                          <span className="font-label text-[11px] sm:text-label-xs uppercase text-on-surface-muted">
                             TEAM COORDINATOR
                           </span>
                           <span className="font-body text-body-xs sm:text-body-sm font-medium text-on-surface">
@@ -543,12 +426,12 @@ export function TeamsSection() {
                             scrollTo(team.href);
                           }
                         }}
-                        className="team-cta inline-flex items-center gap-gutter-sm sm:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        className="team-cta min-h-[44px] inline-flex items-center gap-gutter-sm sm:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                       >
                         <span className="font-label text-label-xs sm:text-label-md uppercase text-on-surface">
                           Explore the team
                         </span>
-                        <span className="team-cta-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm sm:text-base leading-none">
+                        <span className="team-cta-btn w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm sm:text-base leading-none">
                           <span aria-hidden="true">↗</span>
                         </span>
                       </a>
