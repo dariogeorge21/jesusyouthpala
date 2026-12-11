@@ -126,7 +126,7 @@ export function AboutPillarsSection() {
 
   return (
     <section id="about" className="w-full editorial-bg">
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-about-top">
+      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
         {/* 3. SECTION HEADER ROW */}
         <header className="w-full border-t border-primary/30 pt-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -141,13 +141,13 @@ export function AboutPillarsSection() {
           </div>
         </header>
 
-        {/* 4. EDITORIAL ABOUT BLOCK (Asymmetric 12-column grid) */}
-        <div className="mt-10 lg:mt-about-gap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-gutter-md items-start">
+        {/* 4. EDITORIAL ABOUT BLOCK (4-col below md, 12-col on md+) */}
+        <div className="mt-8 md:mt-about-gap grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-gutter-md items-start">
           {/* LEFT: Columns 1-7 */}
-          <div className="lg:col-span-7 lg:pr-gutter-lg">
+          <div className="md:col-span-7 md:pr-gutter-lg">
             <h2
               ref={statementRef}
-              className="font-display text-[32px] sm:text-[42px] lg:text-display-md text-on-surface text-balance"
+              className="font-display text-[clamp(2rem,5vw,3.375rem)] leading-[1.08] text-on-surface text-balance"
             >
               {STATEMENT_WORDS.map((word, idx) => (
                 <span
@@ -163,12 +163,12 @@ export function AboutPillarsSection() {
               ))}
             </h2>
 
-            {/* Quiet fact strip */}
+            {/* Quiet fact strip: vertical stack with horizontal hairline below md */}
             <div
               ref={factRef}
-              className="mt-10 lg:mt-section-gap inline-flex items-stretch divide-x divide-primary/30"
+              className="mt-8 md:mt-section-gap flex flex-col md:inline-flex md:flex-row items-stretch divide-y md:divide-y-0 md:divide-x divide-primary/30"
             >
-              <div className="pr-gutter-lg sm:pr-gutter-xl flex flex-col justify-between">
+              <div className="pb-4 md:pb-0 md:pr-gutter-lg lg:pr-gutter-xl flex flex-col justify-between">
                 <span className="font-display text-[44px] sm:text-display-sm text-on-surface tabular-nums">
                   {countValue}+
                 </span>
@@ -176,8 +176,8 @@ export function AboutPillarsSection() {
                   COUNTRIES WORLDWIDE
                 </span>
               </div>
-              <div className="pl-gutter-lg sm:pl-gutter-xl flex flex-col justify-between">
-                <span className="font-label text-label-md uppercase text-on-surface pt-gutter-sm">
+              <div className="pt-4 md:pt-0 md:pl-gutter-lg lg:pl-gutter-xl flex flex-col justify-between">
+                <span className="font-label text-label-md uppercase text-on-surface md:pt-gutter-sm">
                   ✝ HOLY SEE
                 </span>
                 <span className="mt-gutter-sm font-label text-label-sm uppercase text-on-surface-muted">
@@ -187,23 +187,23 @@ export function AboutPillarsSection() {
             </div>
           </div>
 
-          {/* RIGHT: Columns 9-12 */}
+          {/* RIGHT: Columns 9-12 (16px spacing on mobile) */}
           <Reveal
             direction="up"
             stagger={MOTION_STAGGER.default}
-            className="lg:col-span-4 lg:col-start-9 lg:pt-14 flex flex-col gap-5"
+            className="md:col-span-5 lg:col-span-4 lg:col-start-9 lg:pt-14 flex flex-col gap-4"
           >
-            <p className="font-body text-body-md text-on-surface-muted text-pretty">
+            <p className="font-body text-[16px] md:text-body-md leading-[1.6] text-on-surface-muted text-pretty">
               This journey begins with a personal and loving encounter with
               Jesus Christ, and continues through joyful spirituality and
               fellowship within a community of like-minded friends.
             </p>
-            <p className="font-body text-body-md text-on-surface-muted text-pretty">
+            <p className="font-body text-[16px] md:text-body-md leading-[1.6] text-on-surface-muted text-pretty">
               Every member is called to live out their faith daily by sharing
               the Good News in today&apos;s diverse environments and carrying
               forward the mission of the Church to the peripheries of the world.
             </p>
-            <p className="font-body text-body-md text-on-surface-muted text-pretty">
+            <p className="font-body text-[16px] md:text-body-md leading-[1.6] text-on-surface-muted text-pretty">
               Approved by the Holy See, Jesus Youth is currently present in over
               40 countries worldwide.
             </p>
@@ -223,13 +223,18 @@ export function AboutPillarsSection() {
             </div>
           </Reveal>
 
-          {/* 6. PILLAR CARDS */}
-          <div className="mt-gutter-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
+          {/* 6. PILLAR CARDS: Horizontal snap track below md, grid on md+ */}
+          <div
+            tabIndex={0}
+            aria-label="The Six Spiritual Pillars"
+            className="mt-gutter-xl flex md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 -mx-5 px-5 md:mx-0 md:px-0 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
             {SPIRITUAL_PILLARS.map((pillar, idx) => (
               <RevealStaggerItem
                 key={pillar.num}
                 index={idx}
                 stagger={MOTION_STAGGER.default}
+                className="w-[72vw] shrink-0 snap-start md:w-auto"
               >
                 <a
                   href={pillar.href}
