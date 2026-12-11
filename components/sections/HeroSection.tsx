@@ -145,7 +145,7 @@ export function HeroSection() {
               aria-hidden="true"
             />
 
-            {/* Lockup: rises 12px and fades in over 900ms */}
+            {/* Lockup Row 1: JESUS (left) and YOUTH (right) */}
             <motion.div
               initial={
                 prefersReducedMotion
@@ -160,7 +160,6 @@ export function HeroSection() {
                 ease: MOTION_EASINGS.reveal,
               }}
             >
-              {/* Row 1: JESUS (left) and YOUTH (right) */}
               <div className="grid grid-cols-12 items-baseline gap-2 md:gap-4">
                 <div className="col-span-6 flex justify-start min-w-0">
                   <h1 className="font-display text-[15.5vw] sm:text-[16.5vw] md:text-[11.5vw] lg:text-[12.5vw] xl:text-[clamp(10rem,13vw,13.125rem)] leading-[0.84] tracking-[-0.03em] uppercase sculpted-letter select-none min-w-0">
@@ -175,16 +174,6 @@ export function HeroSection() {
                     YOUTH
                   </span>
                 </div>
-              </div>
-
-              {/* Row 2: PALA centered beneath, overlapping slightly */}
-              <div className="relative w-full -mt-1 sm:-mt-2 md:-mt-3 lg:-mt-5 xl:-mt-6 flex items-center justify-center">
-                <span
-                  aria-hidden="true"
-                  className="font-display text-[26vw] sm:text-[27vw] md:text-[21vw] lg:text-[23vw] xl:text-[clamp(18rem,24vw,23.75rem)] leading-[0.82] tracking-[-0.03em] uppercase sculpted-letter select-none"
-                >
-                  PALA
-                </span>
               </div>
             </motion.div>
 
@@ -203,7 +192,7 @@ export function HeroSection() {
                 delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
                 ease: MOTION_EASINGS.reveal,
               }}
-              className="mt-8 lg:mt-10 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-start"
+              className="mt-6 md:mt-8 lg:mt-10 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-start"
             >
               <div className="md:col-span-5 lg:col-span-4 max-w-[30ch] md:max-w-none">
                 <div className="flex items-start gap-gutter-sm">
@@ -234,6 +223,31 @@ export function HeroSection() {
                   Community
                 </p>
               </div>
+            </motion.div>
+
+            {/* Row 2: PALA positioned at bottom of parent section, right above Scroll */}
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : { opacity: 0, y: MOTION_DISTANCES.heroRise }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion
+                  ? MOTION_DURATIONS.reduced
+                  : MOTION_DURATIONS.heroLockup,
+                delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
+                ease: MOTION_EASINGS.reveal,
+              }}
+              className="relative w-full mt-8 md:mt-10 lg:mt-12 flex items-center justify-center"
+            >
+              <span
+                aria-hidden="true"
+                className="font-display text-[26vw] sm:text-[27vw] md:text-[21vw] lg:text-[23vw] xl:text-[clamp(18rem,24vw,23.75rem)] leading-[0.82] tracking-[-0.03em] uppercase sculpted-letter select-none"
+              >
+                PALA
+              </span>
             </motion.div>
           </section>
         </main>
