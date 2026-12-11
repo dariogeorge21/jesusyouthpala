@@ -10,7 +10,7 @@ import { TeamsSection } from "@/components/sections/TeamsSection";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-warm-off-white text-on-surface overflow-x-hidden">
+    <div className="min-h-screen bg-warm-off-white text-on-surface overflow-x-clip">
       <HeroSection />
       <AboutPillarsSection />
       <TeamsSection />
