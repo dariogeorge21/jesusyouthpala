@@ -1,18 +1,107 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef } from "react";
+import { motion } from "motion/react";
 import { HeroHeader } from "@/components/hero/HeroHeader";
-import { HeroThreeCanvas } from "@/components/hero/HeroThreeCanvas";
+import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
+import {
+  MOTION_DISTANCES,
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_STAGGER,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
+
+const HeroThreeCanvas = dynamic(
+  () =>
+    import("@/components/hero/HeroThreeCanvas").then(
+      (mod) => mod.HeroThreeCanvas
+    ),
+  { ssr: false }
+);
 
 export function HeroSection() {
   const frameRef = useRef<HTMLDivElement>(null);
   const typeRef = useRef<HTMLElement>(null);
+  const sheenRef = useRef<HTMLDivElement>(null);
+  const scrollProgressRef = useRef(0);
+  const cursorShiftRef = useRef({ x: 0, y: 0 });
+  const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
+  const { scrollTo } = useSmoothScroll();
 
-  const handleParallaxMove = useCallback((nx: number, ny: number) => {
-    if (typeRef.current) {
-      typeRef.current.style.transform = `translate3d(${(nx * 6).toFixed(1)}px, ${(ny * 4).toFixed(1)}px, 0)`;
-    }
-  }, []);
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateScroll = () => {
+      rafId = 0;
+      const frame = frameRef.current;
+      const typeEl = typeRef.current;
+      if (!frame || !typeEl) return;
+
+      const rect = frame.getBoundingClientRect();
+      const h = Math.max(1, frame.offsetHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / h));
+      scrollProgressRef.current = progress;
+
+      if (prefersReducedMotion) {
+        typeEl.style.transform = "";
+        typeEl.style.opacity = "";
+        typeEl.style.filter = "";
+        return;
+      }
+
+      // 0.92x scroll speed -> lockup trails slightly behind scroll
+      const parallaxY = -rect.top * 0.08;
+      const { x: cx, y: cy } = cursorShiftRef.current;
+      typeEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${(cy + parallaxY).toFixed(1)}px, 0)`;
+
+      // Hero exit: fade to 0.4 opacity and blur to 2px as hero leaves
+      const exitStart = 0.35;
+      const exitT = Math.min(1, Math.max(0, (progress - exitStart) / (1 - exitStart)));
+      typeEl.style.opacity = String((1 - exitT * 0.6).toFixed(3));
+      typeEl.style.filter = exitT > 0.01 ? `blur(${(exitT * 2).toFixed(2)}px)` : "none";
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScroll);
+    };
+
+    updateScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [prefersReducedMotion]);
+
+  const handleParallaxMove = useCallback(
+    (nx: number, ny: number, clientX: number, clientY: number) => {
+      if (prefersReducedMotion || isTouchDevice) return;
+
+      // Letters shift 0.5%
+      const typeEl = typeRef.current;
+      if (typeEl) {
+        const shiftX = nx * (typeEl.offsetWidth * 0.005);
+        const shiftY = ny * (typeEl.offsetHeight * 0.005);
+        cursorShiftRef.current = { x: shiftX, y: shiftY };
+        const parallaxY = scrollProgressRef.current * (frameRef.current?.offsetHeight ?? 800) * 0.08;
+        typeEl.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${(shiftY + parallaxY).toFixed(1)}px, 0)`;
+      }
+
+      // Warm radial light sheen following cursor across letters, max 0.35 opacity
+      const sheenEl = sheenRef.current;
+      if (sheenEl && typeEl) {
+        const rect = typeEl.getBoundingClientRect();
+        const rx = ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+        const ry = ((clientY - rect.top) / Math.max(1, rect.height)) * 100;
+        sheenEl.style.backgroundImage = `radial-gradient(circle 320px at ${rx.toFixed(1)}% ${ry.toFixed(1)}%, rgba(237, 227, 216, 0.35) 0%, rgba(255, 255, 255, 0.14) 35%, rgba(247, 243, 238, 0) 70%)`;
+      }
+    },
+    [prefersReducedMotion, isTouchDevice]
+  );
 
   return (
     <div id="top" className="w-full bg-warm-off-white">
@@ -21,10 +110,23 @@ export function HeroSection() {
         id="hero-frame"
         className="relative w-full min-h-[680px] lg:min-h-[880px] overflow-hidden bg-warm-off-white flex flex-col justify-between"
       >
-        <HeroThreeCanvas
-          frameRef={frameRef}
-          onParallaxMove={handleParallaxMove}
-        />
+        <motion.div
+          className="pointer-events-none absolute inset-0 z-0"
+          initial={prefersReducedMotion ? false : { scale: 0.96, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{
+            duration: prefersReducedMotion
+              ? MOTION_DURATIONS.reduced
+              : MOTION_DURATIONS.heroSculpture,
+            ease: MOTION_EASINGS.reveal,
+          }}
+        >
+          <HeroThreeCanvas
+            frameRef={frameRef}
+            onParallaxMove={handleParallaxMove}
+            scrollProgressRef={scrollProgressRef}
+          />
+        </motion.div>
 
         <HeroHeader />
 
@@ -34,37 +136,75 @@ export function HeroSection() {
             ref={typeRef}
             id="parallax-type"
             aria-label="Jesus Youth Pala"
-            className="relative w-full transition-transform duration-300 ease-out"
+            className="relative w-full"
           >
-            {/* Row 1: JESUS (left) and YOUTH (right) */}
-            <div className="grid grid-cols-12 items-baseline">
-              <div className="col-span-6 flex justify-start min-w-0">
-                <h1 className="font-display text-[48px] sm:text-[84px] md:text-[116px] xl:text-display-lg leading-[0.85] tracking-[-1.5px] xl:tracking-[-3px] uppercase sculpted-letter select-none min-w-0">
-                  JESUS
-                </h1>
+            {/* Cursor-tracking warm radial highlight across letters (max 0.35 opacity) */}
+            <div
+              ref={sheenRef}
+              className="pointer-events-none absolute -inset-6 z-20 mix-blend-soft-light"
+              aria-hidden="true"
+            />
+
+            {/* Lockup: rises 12px and fades in over 900ms */}
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : { opacity: 0, y: MOTION_DISTANCES.heroRise }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion
+                  ? MOTION_DURATIONS.reduced
+                  : MOTION_DURATIONS.heroLockup,
+                ease: MOTION_EASINGS.reveal,
+              }}
+            >
+              {/* Row 1: JESUS (left) and YOUTH (right) */}
+              <div className="grid grid-cols-12 items-baseline">
+                <div className="col-span-6 flex justify-start min-w-0">
+                  <h1 className="font-display text-[48px] sm:text-[84px] md:text-[116px] xl:text-display-lg leading-[0.85] tracking-[-1.5px] xl:tracking-[-3px] uppercase sculpted-letter select-none min-w-0">
+                    JESUS
+                  </h1>
+                </div>
+                <div className="col-span-6 flex justify-end min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="font-display text-[48px] sm:text-[84px] md:text-[116px] xl:text-display-lg leading-[0.85] tracking-[-1.5px] xl:tracking-[-3px] uppercase sculpted-letter select-none min-w-0"
+                  >
+                    YOUTH
+                  </span>
+                </div>
               </div>
-              <div className="col-span-6 flex justify-end min-w-0">
+
+              {/* Row 2: PALA centered beneath */}
+              <div className="relative w-full -mt-2 sm:-mt-4 lg:-mt-7 flex items-center justify-center">
                 <span
                   aria-hidden="true"
-                  className="font-display text-[48px] sm:text-[84px] md:text-[116px] xl:text-display-lg leading-[0.85] tracking-[-1.5px] xl:tracking-[-3px] uppercase sculpted-letter select-none min-w-0"
+                  className="font-display text-[64px] sm:text-[112px] md:text-[148px] xl:text-display-xl leading-[0.85] tracking-[-2px] xl:tracking-[-4px] uppercase sculpted-letter select-none"
                 >
-                  YOUTH
+                  PALA
                 </span>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Row 2: PALA centered beneath */}
-            <div className="relative w-full -mt-2 sm:-mt-4 lg:-mt-7 flex items-center justify-center">
-              <span
-                aria-hidden="true"
-                className="font-display text-[64px] sm:text-[112px] md:text-[148px] xl:text-display-xl leading-[0.85] tracking-[-2px] xl:tracking-[-4px] uppercase sculpted-letter select-none"
-              >
-                PALA
-              </span>
-            </div>
-
-            {/* Flanking Details */}
-            <div className="mt-8 lg:mt-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            {/* Supporting Copy: 80ms stagger after lockup */}
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : { opacity: 0, y: MOTION_DISTANCES.heroRise }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: prefersReducedMotion
+                  ? MOTION_DURATIONS.reduced
+                  : MOTION_DURATIONS.base,
+                delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
+                ease: MOTION_EASINGS.reveal,
+              }}
+              className="mt-8 lg:mt-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
+            >
               <div className="md:col-span-5 lg:col-span-4">
                 <div className="flex items-start gap-gutter-sm">
                   <span
@@ -92,7 +232,7 @@ export function HeroSection() {
                   <br className="hidden md:inline" /> Community
                 </p>
               </div>
-            </div>
+            </motion.div>
           </section>
         </main>
 
@@ -100,6 +240,10 @@ export function HeroSection() {
         <footer className="relative z-30 w-full flex flex-col items-center pb-6 lg:pb-8">
           <a
             href="#about"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollTo("#about");
+            }}
             className="flex flex-col items-center gap-gutter-xs group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs"
           >
             <span className="font-label text-label-xs uppercase text-on-surface-muted group-hover:text-on-surface transition-colors">

@@ -2,29 +2,30 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 interface HeroThreeCanvasProps {
   frameRef: RefObject<HTMLDivElement | null>;
-  onParallaxMove?: (nx: number, ny: number) => void;
+  onParallaxMove?: (nx: number, ny: number, clientX: number, clientY: number) => void;
+  scrollProgressRef?: RefObject<number>;
 }
 
 export function HeroThreeCanvas({
   frameRef,
   onParallaxMove,
+  scrollProgressRef,
 }: HeroThreeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const frame = frameRef.current;
     if (!canvas || !frame) return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
     let renderer: THREE.WebGLRenderer | null = null;
     let animationFrameId = 0;
+    let isOffscreen = false;
 
     try {
       const w = frame.clientWidth || window.innerWidth;
@@ -35,7 +36,7 @@ export function HeroThreeCanvas({
         alpha: true,
         antialias: true,
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(w, h, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.04;
@@ -134,12 +135,13 @@ export function HeroThreeCanvas({
       let targetY = 0;
 
       const handleMouseMove = (e: MouseEvent) => {
-        if (prefersReduced) return;
+        if (prefersReducedMotion || isTouchDevice) return;
         const nx = e.clientX / window.innerWidth - 0.5;
         const ny = e.clientY / window.innerHeight - 0.5;
-        targetX = nx * -0.35;
-        targetY = ny * 0.22;
-        onParallaxMove?.(nx, ny);
+        // 1-2% opposite shift for the 3D form
+        targetX = nx * -0.42;
+        targetY = ny * 0.28;
+        onParallaxMove?.(nx, ny, e.clientX, e.clientY);
       };
 
       const handleResize = () => {
@@ -151,29 +153,55 @@ export function HeroThreeCanvas({
         renderer.setSize(nw, nh, false);
       };
 
-      window.addEventListener("mousemove", handleMouseMove);
+      const observer = new IntersectionObserver(
+        (entries) => {
+          isOffscreen = !entries[0]?.isIntersecting;
+          if (!isOffscreen && !prefersReducedMotion && !animationFrameId) {
+            animationFrameId = requestAnimationFrame(animate);
+          }
+        },
+        { threshold: 0.01 }
+      );
+      observer.observe(frame);
+
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
       window.addEventListener("resize", handleResize);
 
       const clock = new THREE.Clock();
+      const maxScrollRad = (8 * Math.PI) / 180; // max 8 deg rotation on scroll
+
       const animate = () => {
-        if (!renderer) return;
-        if (!prefersReduced) {
-          animationFrameId = requestAnimationFrame(animate);
+        animationFrameId = 0;
+        if (!renderer || isOffscreen) return;
+
+        const scrollP = scrollProgressRef?.current ?? 0;
+        const scrollScale = 1 - scrollP * 0.06; // scale down 6%
+        const scrollRotY = scrollP * maxScrollRad;
+
+        if (!prefersReducedMotion) {
           const t = clock.getElapsedTime();
           camera.position.x += (targetX - camera.position.x) * 0.04;
           camera.position.y += (targetY - camera.position.y) * 0.04;
           camera.lookAt(0, 0, 0);
           centerSculpture.rotation.z = 0.2 + Math.sin(t * 0.18) * 0.03;
-          rightArc.rotation.y = -0.5 + Math.cos(t * 0.15) * 0.025;
+          centerSculpture.rotation.y = -0.4 + scrollRotY;
+          centerSculpture.scale.set(
+            1.2 * scrollScale,
+            0.85 * scrollScale,
+            0.5 * scrollScale
+          );
+          rightArc.rotation.y = -0.5 + Math.cos(t * 0.15) * 0.025 + scrollRotY * 0.6;
+          animationFrameId = requestAnimationFrame(animate);
         }
         renderer.render(scene, camera);
       };
       animate();
 
       return () => {
+        observer.disconnect();
         window.removeEventListener("mousemove", handleMouseMove);
         window.removeEventListener("resize", handleResize);
-        cancelAnimationFrame(animationFrameId);
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
         backWave.geometry.dispose();
         (backWave.material as THREE.Material).dispose();
         centerGeo.dispose();
@@ -185,7 +213,7 @@ export function HeroThreeCanvas({
     } catch {
       // Fallback SVG layer remains visible if WebGL is unavailable
     }
-  }, [frameRef, onParallaxMove]);
+  }, [frameRef, onParallaxMove, prefersReducedMotion, isTouchDevice, scrollProgressRef]);
 
   return (
     <>
