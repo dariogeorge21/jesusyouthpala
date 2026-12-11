@@ -1,69 +1,130 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { MaskHeading } from "@/components/motion/MaskHeading";
+import { SectionIndex } from "@/components/motion/SectionIndex";
+import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 import { TEAMS_DATA } from "@/lib/landing-data";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function TeamsSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const triggerRef = useRef<ScrollTrigger | null>(null);
+
   const [activeIndex, setActiveIndex] = useState(0);
+  const { prefersReducedMotion } = useMotionPrefs();
+  const { scrollTo } = useSmoothScroll();
 
   useEffect(() => {
-    let rafId = 0;
+    const stage = stageRef.current;
+    if (!stage) return;
 
-    const updateOnScroll = () => {
-      rafId = 0;
-      const el = sectionRef.current;
-      if (!el) return;
+    if (prefersReducedMotion) {
+      // Under reduced motion, disable pinning and keep Card 01 or clicked card clean
+      cardRefs.current.forEach((card, idx) => {
+        if (!card) return;
+        const offset = idx - activeIndex;
+        card.style.transform =
+          offset === 0
+            ? "translate3d(0, 0, 0) scale(1)"
+            : offset < 0
+              ? `translate3d(0, ${Math.max(-2, offset) * 20}px, 0) scale(0.96)`
+              : `translate3d(0, ${Math.min(2, offset) * 20}px, 0) scale(0.96)`;
+        card.style.opacity = offset === 0 ? "1" : "0.75";
+        card.style.zIndex = String(30 - Math.abs(offset));
+      });
+      return;
+    }
 
-      const rect = el.getBoundingClientRect();
-      const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-      const raw = Math.min(1, Math.max(0, -rect.top / scrollable));
+    const total = TEAMS_DATA.length;
+    const ctx = gsap.context(() => {
+      const updateCards = (progress: number) => {
+        const clamped = Math.min(1, Math.max(0, progress));
+        const continuousIdx = clamped * (total - 1);
+        const nearestIdx = Math.min(total - 1, Math.round(continuousIdx));
+        setActiveIndex((prev) => (prev === nearestIdx ? prev : nearestIdx));
 
-      if (ribbonRef.current) {
-        ribbonRef.current.style.transform = `translate3d(0, ${((raw - 0.5) * -36).toFixed(1)}px, 0)`;
-      }
+        if (ribbonRef.current) {
+          const rotDeg = (clamped - 0.5) * 10; // max +/-5deg (10deg sweep)
+          const transY = (clamped - 0.5) * -40;
+          ribbonRef.current.style.transform = `translate3d(0, ${transY.toFixed(1)}px, 0) rotate(${rotDeg.toFixed(2)}deg)`;
+        }
 
-      const nextIdx = Math.min(
-        TEAMS_DATA.length - 1,
-        Math.floor(raw * TEAMS_DATA.length)
-      );
-      setActiveIndex(nextIdx);
-    };
+        cardRefs.current.forEach((card, idx) => {
+          if (!card) return;
+          const delta = idx - continuousIdx; // 0 = active, <0 = past, >0 = upcoming
 
-    const handleScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateOnScroll);
-      }
-    };
+          let translateY = 0;
+          let scale = 1;
+          let opacity = 1;
+          let zIndex = 30;
 
-    updateOnScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll, { passive: true });
+          if (delta < 0) {
+            // Past card compresses upward to a sliver (scale 0.96, translateY -40px)
+            const pastT = Math.min(1, Math.abs(delta));
+            translateY = -40 * Math.min(1.6, Math.abs(delta));
+            scale = 1 - 0.04 * pastT;
+            opacity = Math.max(0.45, 1 - 0.35 * pastT);
+            zIndex = Math.round(30 - Math.abs(delta) * 2);
+            card.style.transformOrigin = "top center";
+          } else if (delta > 0) {
+            // Upcoming card rises from below and scales to 100%
+            const nextT = Math.min(1, delta);
+            translateY = nextT * 48 + Math.max(0, delta - 1) * 22;
+            scale = 1 - nextT * 0.05;
+            opacity = delta <= 2.4 ? 1 - Math.max(0, delta - 1) * 0.22 : 0;
+            zIndex = Math.round(30 - delta * 2);
+            card.style.transformOrigin = "bottom center";
+          } else {
+            card.style.transformOrigin = "center center";
+          }
+
+          card.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+          card.style.opacity = opacity.toFixed(3);
+          card.style.zIndex = String(zIndex);
+          card.style.pointerEvents = Math.abs(delta) < 0.65 ? "auto" : "none";
+        });
+      };
+
+      updateCards(0);
+
+      triggerRef.current = ScrollTrigger.create({
+        trigger: stage,
+        start: "top top",
+        end: () => `+=${window.innerHeight * 5}`, // ~600vh total pinned sequence
+        pin: true,
+        scrub: 0.5,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          updateCards(self.progress);
+        },
+      });
+    }, stage);
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
+      triggerRef.current = null;
+      ctx.revert();
     };
-  }, []);
+  }, [prefersReducedMotion, activeIndex]);
 
   const scrollToTeam = (idx: number) => {
-    const el = sectionRef.current;
-    if (!el) return;
+    if (prefersReducedMotion || !triggerRef.current) {
+      setActiveIndex(idx);
+      return;
+    }
 
-    const prefersReduced = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    const sectionTop = window.scrollY + el.getBoundingClientRect().top;
-    const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    const targetScrollY =
-      sectionTop + ((idx + 0.25) / TEAMS_DATA.length) * scrollable;
-
-    window.scrollTo({
-      top: targetScrollY,
-      behavior: prefersReduced ? "auto" : "smooth",
-    });
+    const st = triggerRef.current;
+    const ratio = idx / Math.max(1, TEAMS_DATA.length - 1);
+    const targetY = st.start + ratio * (st.end - st.start);
+    scrollTo(targetY);
   };
 
   const activeTeam = TEAMS_DATA[activeIndex];
@@ -74,17 +135,16 @@ export function TeamsSection() {
       id="ministries"
       ref={sectionRef}
       className="relative w-full bg-warm-off-white"
-      style={{ height: `${TEAMS_DATA.length * 52}svh` }}
     >
-      {/* Sticky viewport stage: works on both desktop and mobile scrolling */}
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center py-6 sm:py-10 lg:py-12">
-        {/* LAYER 0: Large sculptural 3D matte ribbon with subtle scroll parallax */}
+      {/* Pinned viewport stage */}
+      <div
+        ref={stageRef}
+        className="relative min-h-[100svh] w-full overflow-hidden flex items-center py-6 sm:py-10 lg:py-12"
+      >
+        {/* LAYER 0: Large sculptural 3D matte ribbon with subtle scroll translate & rotate */}
         <div
           ref={ribbonRef}
-          className="pointer-events-none absolute inset-0 z-0 transition-transform duration-150 ease-out motion-reduce:transition-none"
-          style={{
-            transform: "translate3d(0, 18px, 0)",
-          }}
+          className="pointer-events-none absolute inset-0 z-0 will-change-transform"
           aria-hidden="true"
         >
           <svg
@@ -164,21 +224,23 @@ export function TeamsSection() {
 
         {/* LAYER 1: Full-width 12-column grid */}
         <div className="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-20 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-center">
-          {/* LEFT ZONE (columns 1-4): Index & Progress */}
+          {/* LEFT ZONE (columns 1-4): Pinned Index & Progress */}
           <aside className="lg:col-span-4 flex flex-col justify-between lg:min-h-[640px]">
             <div>
               <div className="border-t border-primary/30 pt-gutter-sm lg:pt-gutter-md flex items-center justify-between">
-                <span className="font-label text-label-sm uppercase text-on-surface-muted">
-                  03 — OUR TEAMS
-                </span>
+                <SectionIndex
+                  target={3}
+                  label="OUR TEAMS"
+                  className="font-label text-label-sm uppercase text-on-surface-muted"
+                />
                 <span className="lg:hidden font-label text-label-xs uppercase text-on-surface tabular-nums">
                   {activeTeam.num} / 08
                 </span>
               </div>
 
-              <h2 className="mt-3 lg:mt-gutter-lg font-display text-[28px] sm:text-[36px] lg:text-display-md text-on-surface">
+              <MaskHeading className="mt-3 lg:mt-gutter-lg font-display text-[28px] sm:text-[36px] lg:text-display-md text-on-surface">
                 Eight teams, <em className="italic">one mission.</em>
-              </h2>
+              </MaskHeading>
 
               <p className="hidden sm:block mt-gutter-sm lg:mt-gutter-md font-body text-body-xs lg:text-body-sm text-on-surface-muted max-w-[340px] text-pretty">
                 The people and ministries who carry Jesus Youth Pala forward,
@@ -233,8 +295,8 @@ export function TeamsSection() {
               <div className="lg:hidden mt-3 flex items-center gap-3">
                 <div className="flex-1 h-[2px] bg-primary/20 overflow-hidden rounded-full">
                   <div
-                    className="h-full bg-primary transition-all duration-300"
-                    style={{ width: `${progressPct}%` }}
+                    className="h-full bg-primary transition-transform duration-200 origin-left"
+                    style={{ transform: `scaleX(${progressPct / 100})` }}
                   />
                 </div>
                 <span className="font-label text-[10px] uppercase text-on-surface-muted whitespace-nowrap">
@@ -250,8 +312,8 @@ export function TeamsSection() {
               </span>
               <div className="flex-1 h-[1.5px] bg-primary/20 overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
+                  className="h-full bg-primary transition-transform duration-200 origin-left"
+                  style={{ transform: `scaleX(${progressPct / 100})` }}
                 />
               </div>
               <div className="flex items-center gap-1.5">
@@ -283,51 +345,26 @@ export function TeamsSection() {
             </div>
           </aside>
 
-          {/* RIGHT ZONE (columns 5-12): Scroll-driven Frosted Glass Card Stack */}
+          {/* RIGHT ZONE (columns 5-12): Scrubbed Card Stack */}
           <div className="lg:col-span-8 relative h-[430px] sm:h-[490px] lg:h-[660px] flex items-center justify-end">
             <div className="relative w-full h-full">
               {TEAMS_DATA.map((team, idx) => {
-                const offset = idx - activeIndex;
-                const isActive = offset === 0;
-                const isPrevVisible = offset < 0 && offset >= -2;
-                const isNextVisible = offset > 0 && offset <= 2;
-
-                if (!isActive && !isPrevVisible && !isNextVisible) {
-                  return null;
-                }
-
-                // Active card sits at center; past cards compress into top slivers; upcoming cards peek below
-                let translateY = 0;
-                let scale = 1;
-                let zIndex = 30;
-
-                if (offset < 0) {
-                  translateY = offset * 28;
-                  scale = 1 + offset * 0.025;
-                  zIndex = 30 + offset;
-                } else if (offset > 0) {
-                  translateY = offset * 26;
-                  scale = 1 - offset * 0.04;
-                  zIndex = 30 - offset;
-                }
+                const isActive = idx === activeIndex;
 
                 return (
                   <article
                     key={team.num}
+                    ref={(el) => {
+                      cardRefs.current[idx] = el;
+                    }}
                     aria-hidden={!isActive}
                     aria-label={`${team.num} ${team.name}`}
-                    onClick={!isActive ? () => scrollToTeam(idx) : undefined}
-                    className={`absolute left-0 right-0 top-[36px] sm:top-[48px] lg:top-[64px] h-[360px] sm:h-[410px] lg:h-[530px] rounded-deck p-6 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                      isActive
-                        ? "glass-card-active"
-                        : `${team.tintClass} cursor-pointer`
-                    }`}
-                    style={{
-                      transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
-                      transformOrigin: offset < 0 ? "top center" : "bottom center",
-                      opacity: 1,
-                      zIndex,
+                    onFocus={() => {
+                      if (!isActive) scrollToTeam(idx);
                     }}
+                    className={`absolute left-0 right-0 top-[36px] sm:top-[48px] lg:top-[64px] h-[360px] sm:h-[410px] lg:h-[530px] rounded-deck p-6 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden will-change-transform ${
+                      isActive ? "glass-card-active" : team.tintClass
+                    }`}
                   >
                     {/* Faint circular linework */}
                     <svg
@@ -336,27 +373,9 @@ export function TeamsSection() {
                       fill="none"
                       aria-hidden="true"
                     >
-                      <circle
-                        cx="280"
-                        cy="60"
-                        r="180"
-                        stroke="#FFFFFF"
-                        strokeWidth="1"
-                      />
-                      <circle
-                        cx="280"
-                        cy="60"
-                        r="125"
-                        stroke="#FFFFFF"
-                        strokeWidth="1"
-                      />
-                      <circle
-                        cx="280"
-                        cy="60"
-                        r="72"
-                        stroke="#FFFFFF"
-                        strokeWidth="1"
-                      />
+                      <circle cx="280" cy="60" r="180" stroke="#FFFFFF" strokeWidth="1" />
+                      <circle cx="280" cy="60" r="125" stroke="#FFFFFF" strokeWidth="1" />
+                      <circle cx="280" cy="60" r="72" stroke="#FFFFFF" strokeWidth="1" />
                     </svg>
 
                     {/* Top Row */}
@@ -400,6 +419,12 @@ export function TeamsSection() {
                       <a
                         href={team.href}
                         tabIndex={isActive ? 0 : -1}
+                        onClick={(e) => {
+                          if (team.href.startsWith("#")) {
+                            e.preventDefault();
+                            scrollTo(team.href);
+                          }
+                        }}
                         className="team-cta inline-flex items-center gap-gutter-sm sm:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                       >
                         <span className="font-label text-label-xs sm:text-label-md uppercase text-on-surface">
