@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Reveal } from "@/components/motion/Reveal";
+import { Reveal, RevealStaggerItem } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
 import { PillarsScrollStack } from "@/components/sections/PillarsScrollStack";
+import { SPIRITUAL_PILLARS } from "@/lib/landing-data";
 import {
   MOTION_DURATIONS,
   MOTION_STAGGER,
@@ -210,8 +211,84 @@ export function AboutPillarsSection() {
           </Reveal>
         </div>
 
-        {/* 5 & 6. SUBSECTION: THE SIX SPIRITUAL PILLARS (Scroll-driven card stack) */}
+        {/* 5 & 6. SUBSECTION: THE SIX SPIRITUAL PILLARS */}
+        {/* Mobile (< md): Pinned scroll-driven card stack */}
         <PillarsScrollStack />
+
+        {/* Desktop (md+): Original 6-column pillar grid */}
+        <div className="hidden md:block mt-16 lg:mt-pillars-gap">
+          <Reveal direction="fade">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-primary/30 pb-gutter-md">
+              <h3 className="font-headline text-headline-lg text-on-surface">
+                The Six Spiritual Pillars
+              </h3>
+              <span className="font-label text-label-sm uppercase text-on-surface-muted">
+                06 PILLARS · ONE WAY OF LIFE
+              </span>
+            </div>
+          </Reveal>
+
+          <div className="mt-gutter-xl grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
+            {SPIRITUAL_PILLARS.map((pillar, idx) => (
+              <RevealStaggerItem
+                key={pillar.num}
+                index={idx}
+                stagger={MOTION_STAGGER.default}
+              >
+                <a
+                  href={pillar.href}
+                  title={pillar.description}
+                  className={`pillar-card ${pillar.gradientClass} relative h-[320px] rounded-card p-gutter-md flex flex-col justify-between overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
+                >
+                  <svg
+                    className="pillar-rings pointer-events-none absolute inset-0 w-full h-full opacity-30"
+                    viewBox="0 0 186 320"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx={idx % 2 === 0 ? 150 : 24}
+                      cy={idx % 3 === 0 ? 180 : 140}
+                      r="84"
+                      stroke="#FFFFFF"
+                      strokeWidth="1"
+                    />
+                    <circle
+                      cx={idx % 2 === 0 ? 150 : 52}
+                      cy={idx % 3 === 0 ? 180 : 165}
+                      r="56"
+                      stroke="#FFFFFF"
+                      strokeWidth="1"
+                    />
+                  </svg>
+
+                  <div className="relative z-10 flex flex-col items-start">
+                    <span className="self-end font-label text-label-xs uppercase text-on-surface border border-primary/40 bg-warm-off-white/70 rounded-full px-2 py-0.5 whitespace-nowrap">
+                      {pillar.tag}
+                    </span>
+                    <span className="mt-gutter-xs font-card text-card-num pillar-num tabular-nums select-none">
+                      {pillar.num}
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex items-end justify-between gap-gutter-xs">
+                    <span className="font-title text-body-lg xl:text-title-md text-on-surface min-w-0">
+                      {pillar.title}
+                    </span>
+                    <span className="pillar-arrow-btn shrink-0 w-9 h-9 rounded-full border border-primary flex items-center justify-center text-on-surface">
+                      <span
+                        className="pillar-arrow-glyph inline-block text-sm leading-none"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                    </span>
+                  </div>
+                </a>
+              </RevealStaggerItem>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

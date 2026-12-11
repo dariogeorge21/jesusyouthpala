@@ -37,7 +37,7 @@ export function PillarsScrollStack() {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || prefersReducedMotion) return;
+    if (!stage || prefersReducedMotion || window.innerWidth >= 768) return;
 
     const total = SPIRITUAL_PILLARS.length;
     const ctx = gsap.context(() => {
@@ -122,7 +122,7 @@ export function PillarsScrollStack() {
   return (
     <div
       ref={stageRef}
-      className="mt-12 lg:mt-pillars-gap relative min-h-[100svh] w-full overflow-hidden flex items-center py-6 sm:py-10 lg:py-12"
+      className="md:hidden mt-12 relative min-h-[100svh] w-full overflow-hidden flex items-center py-6"
     >
       <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-gutter-lg items-center">
         {/* LEFT ZONE: Pillar Index & Progress */}
