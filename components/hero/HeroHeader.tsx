@@ -40,7 +40,7 @@ export function HeroHeader() {
       </div>
 
       {/* TOP NAVIGATION RAIL */}
-      <header className="relative z-30 w-full px-6 sm:px-10 lg:px-16 pt-7 lg:pt-10 sm:pr-[168px] flex items-center justify-between gap-gutter-lg">
+      <header className="relative z-30 w-full px-6 sm:px-10 lg:px-16 xl:px-20 pt-7 lg:pt-10 sm:pr-[168px] flex items-center justify-between gap-gutter-lg">
         <a
           href="#top"
           className="inline-flex items-center gap-gutter-sm shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs"

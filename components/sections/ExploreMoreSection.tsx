@@ -1,7 +1,7 @@
 export function ExploreMoreSection() {
   return (
     <section id="explore" className="w-full editorial-bg">
-      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-page-margin py-16 lg:py-about-top">
+      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-about-top">
         {/* 3. HEADER ROW */}
         <header>
           <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">

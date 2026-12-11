@@ -122,7 +122,7 @@ export function HailMaryCounter() {
         aria-hidden="true"
       />
 
-      <div className="relative counter-glass rounded-deck w-full max-w-[580px] min-h-[580px] sm:min-h-[620px] px-6 sm:px-gutter-xl py-gutter-xl flex flex-col justify-between overflow-hidden">
+      <div className="relative counter-glass rounded-deck w-full min-h-[580px] sm:min-h-[620px] px-6 sm:px-gutter-xl py-gutter-xl flex flex-col justify-between overflow-hidden">
         <svg
           key={haloPulseKey}
           className={`pointer-events-none absolute inset-0 w-full h-full ${

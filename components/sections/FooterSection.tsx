@@ -51,7 +51,7 @@ export function FooterSection() {
       className="w-full min-h-[680px] lg:min-h-[820px] evening-bg flex flex-col justify-between pt-gutter-xl pb-10 overflow-hidden"
     >
       {/* 3. UTILITY BAND */}
-      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-page-margin">
+      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20">
         <div className="border-t border-primary/30 pt-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-gutter-lg items-start">
           {/* LEFT (Columns 1-4): Identity */}
           <div className="md:col-span-4">
@@ -148,7 +148,7 @@ export function FooterSection() {
         ref={stageRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="wordmark-stage relative w-full max-w-[1440px] mx-auto px-6 sm:px-10 mt-12 lg:mt-about-gap"
+        className="wordmark-stage relative w-full px-6 sm:px-10 lg:px-16 xl:px-20 mt-12 lg:mt-about-gap"
       >
         <div ref={tiltRef} className="wordmark-tilt relative select-none">
           <div

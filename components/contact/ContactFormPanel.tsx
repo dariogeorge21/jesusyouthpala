@@ -35,7 +35,7 @@ export function ContactFormPanel() {
 
   return (
     <div className="lg:col-span-6 lg:col-start-7 flex lg:justify-end">
-      <div className="relative form-glass rounded-deck w-full max-w-[590px] min-h-[620px] p-6 sm:p-gutter-xl overflow-hidden">
+      <div className="relative form-glass rounded-deck w-full min-h-[620px] p-6 sm:p-gutter-xl overflow-hidden">
         <svg
           className="pointer-events-none absolute -top-20 -right-20 w-72 h-72"
           viewBox="0 0 280 280"

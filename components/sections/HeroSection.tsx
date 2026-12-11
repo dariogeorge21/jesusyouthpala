@@ -15,11 +15,11 @@ export function HeroSection() {
   }, []);
 
   return (
-    <div id="top" className="bg-warm-sand p-2 sm:p-4">
+    <div id="top" className="w-full bg-warm-off-white">
       <div
         ref={frameRef}
         id="hero-frame"
-        className="relative w-full max-w-[1408px] min-h-[680px] lg:h-[868px] mx-auto rounded-deck overflow-hidden bg-warm-off-white flex flex-col justify-between"
+        className="relative w-full min-h-[680px] lg:min-h-[880px] overflow-hidden bg-warm-off-white flex flex-col justify-between"
       >
         <HeroThreeCanvas
           frameRef={frameRef}
@@ -29,7 +29,7 @@ export function HeroSection() {
         <HeroHeader />
 
         {/* Main Editorial Composition */}
-        <main className="relative z-20 w-full px-6 sm:px-10 lg:px-16 flex-1 flex flex-col justify-center py-8 lg:py-0 lg:mt-12">
+        <main className="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-20 flex-1 flex flex-col justify-center py-8 lg:py-0 lg:mt-12">
           <section
             ref={typeRef}
             id="parallax-type"

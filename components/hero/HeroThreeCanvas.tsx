@@ -196,6 +196,7 @@ export function HeroThreeCanvas({
       >
         <svg
           viewBox="0 0 1408 868"
+          preserveAspectRatio="xMidYMid slice"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="w-full h-full object-cover"

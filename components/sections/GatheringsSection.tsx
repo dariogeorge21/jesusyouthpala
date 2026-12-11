@@ -10,7 +10,7 @@ export function GatheringsSection() {
 
   return (
     <section id="gatherings" className="w-full editorial-bg">
-      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-page-margin py-16 lg:py-top-space">
+      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-top-space">
         {/* TOP HEADER ROW */}
         <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end border-t border-primary/30 pt-gutter-md">
           <div className="lg:col-span-7">

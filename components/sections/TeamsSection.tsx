@@ -97,7 +97,7 @@ export function TeamsSection() {
       </div>
 
       {/* LAYER 1: 12-column grid */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-gutter-lg items-center">
+      <div className="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-gutter-lg items-center">
         {/* LEFT ZONE (columns 1-4): Sticky Index */}
         <aside className="lg:col-span-4 flex flex-col justify-between lg:min-h-[700px]">
           <div>
@@ -203,7 +203,7 @@ export function TeamsSection() {
 
         {/* RIGHT ZONE (columns 5-12): Tactile Frosted Glass Card Stack */}
         <div className="lg:col-span-8 relative lg:h-[700px] flex items-center justify-end">
-          <div className="relative w-full max-w-[760px] min-h-[460px] lg:h-[680px]">
+          <div className="relative w-full min-h-[460px] lg:h-[680px]">
             {/* Compressed Slivers (Scrolled past) */}
             {prevTeams.map((team, idx) => {
               const isFirst = idx === 0 && prevTeams.length === 2;
