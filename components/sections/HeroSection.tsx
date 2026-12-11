@@ -160,17 +160,17 @@ export function HeroSection() {
                 ease: MOTION_EASINGS.reveal,
               }}
             >
-              {/* Row 1: JESUS (left) and YOUTH (right) at ~18vw below md */}
-              <div className="grid grid-cols-12 items-baseline">
+              {/* Row 1: JESUS (left) and YOUTH (right) */}
+              <div className="grid grid-cols-12 items-baseline gap-2 md:gap-4">
                 <div className="col-span-6 flex justify-start min-w-0">
-                  <h1 className="font-display text-[17.5vw] md:text-[116px] xl:text-display-lg leading-[0.85] tracking-[-1.5px] xl:tracking-[-3px] uppercase sculpted-letter select-none min-w-0">
+                  <h1 className="font-display text-[15.5vw] sm:text-[16.5vw] md:text-[11.5vw] lg:text-[12.5vw] xl:text-[clamp(10rem,13vw,13.125rem)] leading-[0.84] tracking-[-0.03em] uppercase sculpted-letter select-none min-w-0">
                     JESUS
                   </h1>
                 </div>
                 <div className="col-span-6 flex justify-end min-w-0">
                   <span
                     aria-hidden="true"
-                    className="font-display text-[17.5vw] md:text-[116px] xl:text-display-lg leading-[0.85] tracking-[-1.5px] xl:tracking-[-3px] uppercase sculpted-letter select-none min-w-0"
+                    className="font-display text-[15.5vw] sm:text-[16.5vw] md:text-[11.5vw] lg:text-[12.5vw] xl:text-[clamp(10rem,13vw,13.125rem)] leading-[0.84] tracking-[-0.03em] uppercase sculpted-letter select-none min-w-0"
                   >
                     YOUTH
                   </span>
@@ -178,10 +178,10 @@ export function HeroSection() {
               </div>
 
               {/* Row 2: PALA centered beneath, overlapping slightly */}
-              <div className="relative w-full -mt-1.5 sm:-mt-3 md:-mt-4 lg:-mt-7 flex items-center justify-center">
+              <div className="relative w-full -mt-1 sm:-mt-2 md:-mt-3 lg:-mt-5 xl:-mt-6 flex items-center justify-center">
                 <span
                   aria-hidden="true"
-                  className="font-display text-[22vw] md:text-[148px] xl:text-display-xl leading-[0.85] tracking-[-2px] xl:tracking-[-4px] uppercase sculpted-letter select-none"
+                  className="font-display text-[26vw] sm:text-[27vw] md:text-[21vw] lg:text-[23vw] xl:text-[clamp(18rem,24vw,23.75rem)] leading-[0.82] tracking-[-0.03em] uppercase sculpted-letter select-none"
                 >
                   PALA
                 </span>
