@@ -16,6 +16,9 @@ import {
 } from "@/lib/motion/tokens";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
+const WARM_BLUR_DATA_URL =
+  "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23EDE3D8'/%3E%3C/svg%3E";
+
 function ClipRevealFrame({
   children,
   delay = 0,
@@ -123,7 +126,7 @@ function ClipRevealFrame({
 export function EventsSection() {
   return (
     <section id="activities" className="w-full editorial-bg">
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-about-top">
+      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
         {/* 4. HEADER ROW */}
         <header>
           <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
@@ -139,11 +142,11 @@ export function EventsSection() {
 
           <div className="mt-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end">
             <div className="lg:col-span-7">
-              <MaskHeading className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+              <MaskHeading className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface text-balance">
                 Moments that <em className="italic">move us.</em>
               </MaskHeading>
               <Reveal direction="up" delay={MOTION_STAGGER.default}>
-                <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[420px] text-pretty">
+                <p className="mt-gutter-md font-body text-[16px] md:text-body-sm leading-[1.6] text-on-surface-muted max-w-[420px] text-pretty">
                   Retreats, conventions, outreach and celebrations: a glimpse of
                   the life we share.
                 </p>
@@ -182,7 +185,7 @@ export function EventsSection() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-gutter-lg items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-start">
             {/* EVENT A (Columns 1-7): Lead Feature */}
             <article className="lg:col-span-7 photo-frame">
               <a href={UPCOMING_EVENTS[0].href} className="block">
@@ -192,7 +195,10 @@ export function EventsSection() {
                     alt={UPCOMING_EVENTS[0].imageAlt}
                     width={760}
                     height={540}
-                    className="editorial-photo w-full h-[360px] sm:h-[460px] lg:h-[540px] object-cover rounded-card"
+                    sizes="(max-width: 1023px) 100vw, 58vw"
+                    placeholder="blur"
+                    blurDataURL={WARM_BLUR_DATA_URL}
+                    className="editorial-photo w-full aspect-[4/5] lg:aspect-auto lg:h-[540px] object-cover rounded-card"
                   />
                 </ClipRevealFrame>
               </a>
@@ -253,7 +259,10 @@ export function EventsSection() {
                     alt={UPCOMING_EVENTS[1].imageAlt}
                     width={540}
                     height={600}
-                    className="editorial-photo w-full h-[380px] sm:h-[480px] lg:h-[600px] object-cover rounded-card"
+                    sizes="(max-width: 1023px) 100vw, 40vw"
+                    placeholder="blur"
+                    blurDataURL={WARM_BLUR_DATA_URL}
+                    className="editorial-photo w-full aspect-[4/5] lg:aspect-auto lg:h-[600px] object-cover rounded-card"
                   />
                 </ClipRevealFrame>
               </a>
@@ -326,7 +335,10 @@ export function EventsSection() {
                       alt={event.imageAlt}
                       width={588}
                       height={340}
-                      className="editorial-photo editorial-photo-recent w-full h-[280px] sm:h-[340px] object-cover rounded-card"
+                      sizes="(max-width: 767px) 100vw, 50vw"
+                      placeholder="blur"
+                      blurDataURL={WARM_BLUR_DATA_URL}
+                      className="editorial-photo editorial-photo-recent w-full aspect-[3/2] md:aspect-auto md:h-[340px] object-cover rounded-card"
                     />
                   </ClipRevealFrame>
                 </a>
