@@ -1,0 +1,61 @@
+import { ChurchPrayersStrip } from "@/components/prayer/ChurchPrayersStrip";
+import { HailMaryCounter } from "@/components/prayer/HailMaryCounter";
+import { PrayerIntentionsPanel } from "@/components/prayer/PrayerIntentionsPanel";
+
+export function PrayerCornerSection() {
+  return (
+    <section id="prayer-corner" className="w-full chapel-bg">
+      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-page-margin py-16 lg:py-about-top">
+        {/* HEADER ROW */}
+        <header>
+          <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
+            <span className="font-label text-label-sm uppercase text-on-surface-muted">
+              06 — PRAYER CORNER
+            </span>
+            <span className="font-label text-label-sm uppercase text-on-surface-muted">
+              A SPACE FOR PRAYER &amp; FELLOWSHIP
+            </span>
+          </div>
+
+          <div className="mt-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end">
+            <div className="lg:col-span-7">
+              <h2 className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+                Pray with us, <em className="italic">pray for one another.</em>
+              </h2>
+              <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[480px] text-pretty">
+                Share an intention, hold others in prayer, count your Hail
+                Marys, and discover the prayers of the Church.
+              </p>
+            </div>
+
+            <div className="lg:col-span-4 lg:col-start-9 flex items-center lg:justify-end gap-gutter-md pb-1">
+              <a
+                href="#prayers-of-the-church"
+                className="inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="font-label text-label-md uppercase text-on-surface border-b border-primary/40 pb-0.5 group-hover:border-primary transition-colors">
+                  EXPLORE PRAYERS
+                </span>
+                <span
+                  className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-base leading-none group-hover:bg-on-secondary transition-colors"
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </a>
+            </div>
+          </div>
+        </header>
+
+        {/* MAIN COMPOSITION */}
+        <div className="mt-12 lg:mt-top-space grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-gutter-lg items-start">
+          <HailMaryCounter />
+          <PrayerIntentionsPanel />
+        </div>
+
+        {/* EXPLORE PRAYERS STRIP */}
+        <ChurchPrayersStrip />
+      </div>
+    </section>
+  );
+}
