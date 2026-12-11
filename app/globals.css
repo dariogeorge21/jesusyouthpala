@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
+  /* Breakpoints */
+  --breakpoint-xs: 360px;
+  --breakpoint-sm: 390px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1440px;
+
   /* Colors */
   --color-mocha-brown: #6F4E37;
   --color-on-mocha-brown: #FFFFFF;
@@ -143,6 +151,44 @@
   --text-label-xs--line-height: 1.2;
   --text-label-xs--letter-spacing: 1.32px;
   --text-label-xs--font-weight: 500;
+
+  /* Fluid Type & Spacing Scale */
+  --text-fluid-display-xl: clamp(4.5rem, 14vw, 12.5rem);
+  --text-fluid-display-l: clamp(2.25rem, 5vw, 3.5rem);
+  --text-fluid-display-l--line-height: 1.05;
+  --text-fluid-display-m: clamp(1.5rem, 3vw, 2.125rem);
+  --text-fluid-body-l: clamp(1.125rem, 1.6vw, 1.5rem);
+  --text-fluid-body-l--line-height: 1.5;
+  --text-fluid-body-m: clamp(0.9375rem, 1.1vw, 1rem);
+  --text-fluid-body-m--line-height: 1.6;
+  --spacing-section-py: clamp(4rem, 10vw, 8rem);
+  --spacing-block-gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+/* Mobile-first container: 100% - 40px on mobile, 100% - 96px on md, 1200px max on xl+ */
+.site-container {
+  width: 100%;
+  padding-inline: 20px;
+}
+@media (min-width: 768px) {
+  .site-container {
+    padding-inline: 48px;
+  }
+}
+@media (min-width: 1280px) {
+  .site-container {
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* ==========================================================================
@@ -256,24 +302,29 @@
 .pillar-card .pillar-arrow-glyph {
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.pillar-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 18px 38px -10px rgba(111, 78, 55, 0.14), 0 6px 16px -4px rgba(111, 78, 55, 0.08);
+@media (hover: hover) and (pointer: fine) {
+  .pillar-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 18px 38px -10px rgba(111, 78, 55, 0.14), 0 6px 16px -4px rgba(111, 78, 55, 0.08);
+  }
+  .pillar-card:hover.pillar-grad-4 {
+    background: linear-gradient(135deg, #FBF8F4 0%, #E4D5C5 100%);
+  }
+  .pillar-card:hover .pillar-rings {
+    transform: rotate(6deg);
+    opacity: 0.55;
+  }
+  .pillar-card:hover .pillar-arrow-btn {
+    background-color: #6F4E37;
+    border-color: #6F4E37;
+    color: #FFFFFF;
+  }
+  .pillar-card:hover .pillar-arrow-glyph {
+    transform: rotate(-45deg);
+  }
 }
-.pillar-card:hover.pillar-grad-4 {
-  background: linear-gradient(135deg, #FBF8F4 0%, #E4D5C5 100%);
-}
-.pillar-card:hover .pillar-rings {
-  transform: rotate(6deg);
-  opacity: 0.55;
-}
-.pillar-card:hover .pillar-arrow-btn {
-  background-color: #6F4E37;
-  border-color: #6F4E37;
-  color: #FFFFFF;
-}
-.pillar-card:hover .pillar-arrow-glyph {
-  transform: rotate(-45deg);
+.pillar-card:active {
+  transform: scale(0.985);
 }
 
 /* ==========================================================================
@@ -481,9 +532,14 @@
   transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
-.zebra-cell:hover .zebra-overlay {
-  opacity: 1;
-  transform: translateX(0);
+@media (hover: hover) and (pointer: fine) {
+  .zebra-cell:hover .zebra-overlay {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.zebra-cell:active {
+  background-color: rgba(237, 227, 216, 0.48);
 }
 
 /* ==========================================================================
@@ -503,7 +559,7 @@
   font-family: var(--font-fraunces), serif;
   font-weight: 900;
   font-variation-settings: "SOFT" 100, "WONK" 0;
-  font-size: clamp(52px, 13.4vw, 192px);
+  font-size: clamp(2.85rem, 13.4vw, 12rem);
   line-height: 0.84;
   letter-spacing: -0.02em;
   text-transform: uppercase;
