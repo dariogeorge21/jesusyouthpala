@@ -122,7 +122,7 @@ export function PillarsScrollStack() {
   return (
     <div
       ref={stageRef}
-      className="md:hidden mt-12 relative min-h-[100svh] w-full overflow-hidden flex items-center py-6"
+      className="md:hidden mt-12 relative min-h-[100svh] w-full overflow-hidden flex items-center py-4"
     >
       <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-gutter-lg items-center">
         {/* LEFT ZONE: Pillar Index & Progress */}
@@ -244,7 +244,7 @@ export function PillarsScrollStack() {
         </aside>
 
         {/* RIGHT ZONE: Scrubbed Pillar Card Stack (desktop & mobile) */}
-        <div className="lg:col-span-8 relative h-[410px] sm:h-[450px] lg:h-[580px] flex items-center justify-end">
+        <div className="lg:col-span-8 relative h-[430px] sm:h-[460px] flex items-center justify-end">
           <div className="relative w-full h-full">
             {SPIRITUAL_PILLARS.map((pillar, idx) => {
               const isActive = idx === activeIndex;
@@ -260,7 +260,7 @@ export function PillarsScrollStack() {
                   onFocus={() => {
                     if (!isActive) scrollToPillar(idx);
                   }}
-                  className={`absolute left-0 right-0 top-[24px] sm:top-[38px] lg:top-[52px] h-[340px] sm:h-[380px] lg:h-[470px] rounded-deck p-6 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden will-change-transform border border-primary/15 shadow-[0_20px_44px_-14px_rgba(111,78,55,0.12)] ${pillar.gradientClass}`}
+                  className={`absolute left-0 right-0 top-[20px] sm:top-[32px] h-[370px] sm:h-[395px] rounded-deck p-5 sm:p-8 flex flex-col justify-between overflow-hidden will-change-transform border border-primary/15 shadow-[0_20px_44px_-14px_rgba(111,78,55,0.12)] ${pillar.gradientClass}`}
                 >
                   <svg
                     className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
@@ -285,7 +285,7 @@ export function PillarsScrollStack() {
                   </svg>
 
                   <div className="relative z-10 flex items-start justify-between">
-                    <span className="font-card text-[56px] sm:text-[84px] lg:text-card-num-lg pillar-num tabular-nums select-none">
+                    <span className="font-card text-[44px] sm:text-[72px] leading-none pillar-num tabular-nums select-none">
                       {pillar.num}
                     </span>
                     <span className="font-label text-label-xs uppercase text-on-surface border border-primary/40 bg-warm-off-white/80 rounded-full px-3 py-1 whitespace-nowrap">
@@ -293,18 +293,18 @@ export function PillarsScrollStack() {
                     </span>
                   </div>
 
-                  <div className="relative z-10 my-2 lg:my-0">
-                    <h4 className="font-display text-[28px] sm:text-[40px] lg:text-display-sm text-on-surface">
+                  <div className="relative z-10 my-1">
+                    <h4 className="font-display text-[24px] sm:text-[36px] leading-tight text-on-surface">
                       {pillar.title}
                     </h4>
-                    <p className="mt-2 sm:mt-gutter-md font-body text-[15px] sm:text-body-md leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
+                    <p className="mt-1.5 font-body text-[14px] sm:text-body-md leading-snug sm:leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
                       {pillar.description}
                     </p>
                   </div>
 
-                  <div className="relative z-10 border-t border-primary/20 pt-3 sm:pt-gutter-lg flex items-center justify-between">
-                    <span className="font-label text-label-xs uppercase text-on-surface-muted">
-                      SPIRITUAL PILLAR · {pillar.num}
+                  <div className="relative z-10 border-t border-primary/20 pt-3 flex items-center justify-between gap-2">
+                    <span className="font-label text-[11px] uppercase text-on-surface-muted">
+                      PILLAR · {pillar.num}
                     </span>
                     <a
                       href={pillar.href}
@@ -317,10 +317,10 @@ export function PillarsScrollStack() {
                       }}
                       className="min-h-[44px] inline-flex items-center gap-gutter-sm group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <span className="font-label text-label-xs sm:text-label-md uppercase text-on-surface">
+                      <span className="font-label text-label-xs uppercase text-on-surface">
                         Explore
                       </span>
-                      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm sm:text-base leading-none group-hover:bg-on-secondary transition-colors">
+                      <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm leading-none group-hover:bg-on-secondary transition-colors shrink-0">
                         <span aria-hidden="true">↗</span>
                       </span>
                     </a>
