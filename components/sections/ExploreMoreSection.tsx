@@ -53,7 +53,7 @@ export function ExploreMoreSection() {
 
   return (
     <section id="explore" className="w-full editorial-bg">
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-about-top">
+      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
         {/* 3. HEADER ROW */}
         <header>
           <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
@@ -67,19 +67,19 @@ export function ExploreMoreSection() {
             </span>
           </div>
 
-          <MaskHeading className="mt-gutter-xl font-display text-[36px] sm:text-display-md text-on-surface">
+          <MaskHeading className="mt-gutter-xl font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface">
             There’s more to <em className="italic">discover.</em>
           </MaskHeading>
         </header>
 
-        {/* 4. THE 2x2 GRID: RULED CELLS with SVG stroke-dashoffset hairline draw */}
+        {/* 4. THE 2x2 GRID: RULED CELLS (single column below md with 24px padding) */}
         <div
           ref={gridRef}
-          className="relative mt-10 lg:mt-section-gap grid grid-cols-1 md:grid-cols-2"
+          className="relative mt-10 lg:mt-section-gap grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 divide-primary/30 border-t border-b md:border-t-0 md:border-b-0 border-primary/30"
         >
           {/* Animated hairline grid overlay */}
           <svg
-            className="pointer-events-none absolute inset-0 w-full h-full z-20"
+            className="hidden md:block pointer-events-none absolute inset-0 w-full h-full z-20"
             viewBox="0 0 1000 560"
             preserveAspectRatio="none"
             fill="none"
@@ -144,7 +144,7 @@ export function ExploreMoreSection() {
           <Reveal direction="fade" delay={0}>
             <a
               href="#about"
-              className="zebra-cell tint-sand min-h-[240px] lg:min-h-[280px] p-8 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+              className="zebra-cell tint-sand min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
 
@@ -199,7 +199,7 @@ export function ExploreMoreSection() {
           <Reveal direction="fade" delay={MOTION_STAGGER.default}>
             <a
               href="#prayer-corner"
-              className="zebra-cell tint-lavender min-h-[240px] lg:min-h-[280px] p-8 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+              className="zebra-cell tint-lavender min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
 
@@ -256,7 +256,7 @@ export function ExploreMoreSection() {
           <Reveal direction="fade" delay={MOTION_STAGGER.default * 2}>
             <a
               href="#contact"
-              className="zebra-cell tint-platinum min-h-[240px] lg:min-h-[280px] p-8 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+              className="zebra-cell tint-platinum min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
 
@@ -309,7 +309,7 @@ export function ExploreMoreSection() {
           <Reveal direction="fade" delay={MOTION_STAGGER.default * 3}>
             <a
               href="#activities"
-              className="zebra-cell tint-mocha min-h-[240px] lg:min-h-[280px] p-8 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+              className="zebra-cell tint-mocha min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
 

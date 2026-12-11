@@ -93,7 +93,7 @@ export function ContactDirectory() {
           <button
             type="button"
             onClick={handleCopyEmail}
-            className="inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface-muted hover:text-on-surface transition-colors cursor-pointer"
+            className="min-h-[44px] px-2 inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface-muted hover:text-on-surface transition-colors cursor-pointer"
           >
             <svg
               width="16"
@@ -120,9 +120,9 @@ export function ContactDirectory() {
 
       {/* (b) DIRECTOR */}
       <div className="mt-gutter-xl border-t border-primary/25 pt-10">
-        <div className="flex flex-col sm:flex-row items-start gap-gutter-lg">
+        <div className="flex flex-col md:flex-row items-start gap-gutter-lg">
           <div
-            className="w-[120px] h-[150px] sm:w-[150px] sm:h-[188px] rounded-card bg-warm-sand shrink-0 overflow-hidden flex items-end justify-center"
+            className="w-[120px] h-[150px] md:w-[150px] md:h-[188px] rounded-card bg-warm-sand shrink-0 overflow-hidden flex items-end justify-center"
             aria-hidden="true"
           >
             <svg className="w-full h-full" viewBox="0 0 150 188" fill="none">
@@ -146,10 +146,10 @@ export function ContactDirectory() {
               Spiritual guidance &amp; pastoral matters
             </p>
 
-            <div className="mt-gutter-md flex flex-col gap-gutter-sm min-w-0">
+            <div className="mt-gutter-md flex flex-col gap-1 min-w-0">
               <a
                 href="tel:+919800000000"
-                className="group inline-flex items-center gap-gutter-sm font-body text-body-xs text-on-surface hover:underline decoration-primary/60 underline-offset-4"
+                className="min-h-[44px] group inline-flex items-center gap-gutter-sm font-body text-[16px] md:text-body-xs text-on-surface hover:underline decoration-primary/60 underline-offset-4"
               >
                 <PhoneIcon className="text-on-surface-muted group-hover:text-on-surface transition-colors shrink-0" />
                 <span className="tabular-nums">+91 98XXX XXXXX</span>
@@ -157,7 +157,7 @@ export function ContactDirectory() {
 
               <a
                 href="mailto:director@jesusyouthpala.org"
-                className="group inline-flex items-center gap-gutter-sm font-body text-body-xs text-on-surface hover:underline decoration-primary/60 underline-offset-4 min-w-0"
+                className="min-h-[44px] group inline-flex items-center gap-gutter-sm font-body text-[16px] md:text-body-xs text-on-surface hover:underline decoration-primary/60 underline-offset-4 min-w-0"
               >
                 <MailIcon className="text-on-surface-muted group-hover:text-on-surface transition-colors shrink-0" />
                 <span className="truncate">director@jesusyouthpala.org</span>

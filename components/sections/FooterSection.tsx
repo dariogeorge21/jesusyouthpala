@@ -87,28 +87,28 @@ export function FooterSection() {
     <footer
       ref={footerRef}
       id="site-footer"
-      className="w-full min-h-[680px] lg:min-h-[820px] evening-bg flex flex-col justify-between pt-gutter-xl pb-10 overflow-hidden"
+      className="w-full min-h-[600px] lg:min-h-[820px] evening-bg flex flex-col justify-between pt-gutter-xl pb-[max(2.5rem,env(safe-area-inset-bottom))] overflow-hidden"
     >
       {/* 3. UTILITY BAND */}
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20">
+      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20">
         <div className="border-t border-primary/30 pt-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-gutter-lg items-start">
           {/* LEFT (Columns 1-4): Identity */}
           <div className="md:col-span-4">
             <span className="font-title text-title-md text-on-surface block">
               Jesus Youth Pala
             </span>
-            <p className="mt-gutter-sm font-body text-body-xs text-on-surface-muted max-w-[300px] text-pretty">
+            <p className="mt-gutter-sm font-body text-[16px] md:text-body-xs text-on-surface-muted max-w-[300px] text-pretty">
               A worldwide missionary movement, discovering the joy of Christ in
               the hearts of the youth.
             </p>
           </div>
 
-          {/* CENTRE (Columns 5-9): Inline Navigation */}
+          {/* CENTRE (Columns 5-9): Two-column grid on mobile, inline on md+ */}
           <nav aria-label="Footer navigation" className="md:col-span-5">
             <span className="font-label text-label-xs uppercase text-on-surface-muted block">
               NAVIGATE
             </span>
-            <ul className="mt-gutter-sm flex flex-wrap items-center gap-x-gutter-sm gap-y-gutter-xs font-label text-label-md uppercase text-on-surface">
+            <ul className="mt-gutter-sm grid grid-cols-2 gap-3 md:flex md:flex-wrap md:items-center md:gap-x-gutter-sm md:gap-y-gutter-xs font-label text-label-md uppercase text-on-surface">
               {[
                 { label: "About", href: "#about" },
                 { label: "Ministries", href: "#ministries" },
@@ -122,12 +122,12 @@ export function FooterSection() {
                 <li key={link.label} className="inline-flex items-center gap-gutter-sm">
                   <a
                     href={link.href}
-                    className="hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    className="min-h-[44px] md:min-h-0 inline-flex items-center hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     {link.label}
                   </a>
                   {idx < arr.length - 1 && (
-                    <span aria-hidden="true" className="text-on-surface-muted">
+                    <span aria-hidden="true" className="hidden md:inline text-on-surface-muted">
                       ·
                     </span>
                   )}
@@ -141,7 +141,7 @@ export function FooterSection() {
             <span className="font-label text-label-xs uppercase text-on-surface-muted block">
               FOLLOW
             </span>
-            <ul className="mt-gutter-sm flex flex-col gap-gutter-xs font-body text-body-xs text-on-surface">
+            <ul className="mt-gutter-sm flex flex-col gap-1 md:gap-gutter-xs font-body text-[16px] md:text-body-xs text-on-surface">
               {[
                 {
                   label: "Instagram",
@@ -165,7 +165,7 @@ export function FooterSection() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-gutter-xs hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    className="min-h-[44px] md:min-h-0 group inline-flex items-center gap-gutter-xs hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     <span>{social.label}</span>
                     <span
@@ -187,7 +187,7 @@ export function FooterSection() {
         ref={stageRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="wordmark-stage relative w-full px-6 sm:px-10 lg:px-16 xl:px-20 mt-12 lg:mt-about-gap"
+        className="wordmark-stage relative w-full px-5 md:px-12 lg:px-16 xl:px-20 mt-12 lg:mt-about-gap"
       >
         <div ref={tiltRef} className="wordmark-tilt relative select-none">
           <div
@@ -359,22 +359,22 @@ export function FooterSection() {
               </button>
             </div>
 
-            {/* Right-aligned copyright on PALA's baseline */}
-            <div className="sm:text-right pb-3 shrink-0">
+            {/* Right-aligned copyright on PALA's baseline on md+, stacked below wordmark on mobile */}
+            <div className="w-full md:w-auto md:text-right pt-4 md:pt-0 pb-3 shrink-0 border-t border-primary/20 md:border-t-0">
               <p className="font-meta text-meta-sm text-on-surface-muted tabular-nums">
                 © 2026 Jesus Youth Pala · All rights reserved
               </p>
               <p className="mt-gutter-xs font-meta text-meta-sm text-on-surface-muted">
                 <a
                   href="#top"
-                  className="hover:underline decoration-primary/50 underline-offset-4"
+                  className="inline-flex items-center min-h-[44px] md:min-h-0 hover:underline decoration-primary/50 underline-offset-4"
                 >
                   Privacy
                 </a>
                 <span aria-hidden="true"> · </span>
                 <a
                   href="#top"
-                  className="hover:underline decoration-primary/50 underline-offset-4"
+                  className="inline-flex items-center min-h-[44px] md:min-h-0 hover:underline decoration-primary/50 underline-offset-4"
                 >
                   Terms
                 </a>

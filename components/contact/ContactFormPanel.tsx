@@ -168,7 +168,7 @@ export function ContactFormPanel() {
                       onFocus={() => setFocusedField("fullName")}
                       onBlur={() => setFocusedField(null)}
                       required
-                      className="w-full h-[52px] rounded-xl bg-surface-container-low border border-primary/25 px-gutter-md font-body text-body-sm text-on-surface focus:border-primary focus:ring-4 focus:ring-warm-sand focus:outline-none"
+                      className="w-full h-[52px] rounded-xl bg-surface-container-low border border-primary/25 px-gutter-md font-body text-[16px] text-on-surface focus:border-primary focus:ring-4 focus:ring-warm-sand focus:outline-none"
                     />
                     <motion.span
                       className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] bg-primary origin-left"
@@ -220,7 +220,7 @@ export function ContactFormPanel() {
                       aria-invalid={emailError ? "true" : "false"}
                       aria-describedby={emailError ? "email-error" : undefined}
                       required
-                      className={`w-full h-[52px] rounded-xl bg-surface-container-low px-gutter-md font-body text-body-sm text-on-surface focus:ring-4 focus:ring-warm-sand focus:outline-none ${
+                      className={`w-full h-[52px] rounded-xl bg-surface-container-low px-gutter-md font-body text-[16px] text-on-surface focus:ring-4 focus:ring-warm-sand focus:outline-none ${
                         emailError
                           ? "border-[1.5px] border-terracotta-live focus:border-terracotta-live"
                           : "border border-primary/25 focus:border-primary"
@@ -285,7 +285,7 @@ export function ContactFormPanel() {
                     name="enquiryType"
                     value={enquiryType}
                     onChange={(e) => setEnquiryType(e.target.value)}
-                    className="w-full h-[52px] rounded-xl bg-surface-container-low border border-primary/25 px-gutter-md pr-10 font-body text-body-sm text-on-surface appearance-none focus:border-primary focus:ring-4 focus:ring-warm-sand focus:outline-none"
+                    className="w-full h-[52px] rounded-xl bg-surface-container-low border border-primary/25 px-gutter-md pr-10 font-body text-[16px] text-on-surface appearance-none focus:border-primary focus:ring-4 focus:ring-warm-sand focus:outline-none"
                   >
                     <option value="general">General enquiry</option>
                     <option value="joining">Joining a team</option>
@@ -328,7 +328,7 @@ export function ContactFormPanel() {
                     onFocus={() => setFocusedField("message")}
                     onBlur={() => setFocusedField(null)}
                     required
-                    className="w-full bg-transparent border-0 p-0 font-body text-body-sm text-on-surface resize-none focus:ring-0 focus:outline-none"
+                    className="w-full bg-transparent border-0 p-0 font-body text-[16px] text-on-surface resize-none focus:ring-0 focus:outline-none"
                   />
                   <motion.span
                     className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] bg-primary origin-left"
