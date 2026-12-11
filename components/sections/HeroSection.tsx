@@ -177,7 +177,7 @@ export function HeroSection() {
               </div>
             </motion.div>
 
-            {/* Supporting Copy: 80ms stagger after lockup */}
+            {/* Bottom Row: Flanking copy on either side of PALA (desktop), stacked cleanly below PALA on mobile */}
             <motion.div
               initial={
                 prefersReducedMotion
@@ -192,9 +192,10 @@ export function HeroSection() {
                 delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
                 ease: MOTION_EASINGS.reveal,
               }}
-              className="mt-6 md:mt-8 lg:mt-10 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-start"
+              className="mt-8 md:mt-16 lg:mt-20 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-4 items-end"
             >
-              <div className="md:col-span-5 lg:col-span-4 max-w-[30ch] md:max-w-none">
+              {/* Left Flanking Copy */}
+              <div className="order-2 md:order-1 md:col-span-3 max-w-[30ch] md:max-w-none pb-1">
                 <div className="flex items-start gap-gutter-sm">
                   <span
                     className="w-6 h-[1px] bg-primary mt-1.5 shrink-0"
@@ -206,13 +207,24 @@ export function HeroSection() {
                     APPROVED BY THE HOLY SEE
                   </p>
                 </div>
-                <p className="mt-3.5 font-body text-body-sm leading-relaxed text-on-surface max-w-[30ch] text-pretty">
+                <p className="mt-3.5 font-body text-body-sm leading-relaxed text-on-surface max-w-[28ch] text-pretty">
                   A worldwide missionary movement, discovering the joy of Christ
                   in the hearts of the youth.
                 </p>
               </div>
 
-              <div className="md:col-span-5 md:col-start-8 lg:col-span-4 lg:col-start-9 flex md:justify-end">
+              {/* Center: PALA */}
+              <div className="order-1 md:order-2 md:col-span-6 flex items-center justify-center min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="font-display text-[26vw] sm:text-[27vw] md:text-[12vw] lg:text-[13vw] xl:text-[clamp(10.5rem,13.5vw,13.5rem)] leading-[0.82] tracking-[-0.03em] uppercase sculpted-letter select-none"
+                >
+                  PALA
+                </span>
+              </div>
+
+              {/* Right Flanking Copy */}
+              <div className="order-3 md:order-3 md:col-span-3 flex md:justify-end pb-1">
                 <p className="font-display italic text-[17px] sm:text-title-md leading-snug text-on-surface md:text-right">
                   Friendships{" "}
                   <span className="text-on-surface-muted not-italic">·</span>{" "}
@@ -223,31 +235,6 @@ export function HeroSection() {
                   Community
                 </p>
               </div>
-            </motion.div>
-
-            {/* Row 2: PALA positioned at bottom of parent section, right above Scroll */}
-            <motion.div
-              initial={
-                prefersReducedMotion
-                  ? false
-                  : { opacity: 0, y: MOTION_DISTANCES.heroRise }
-              }
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: prefersReducedMotion
-                  ? MOTION_DURATIONS.reduced
-                  : MOTION_DURATIONS.heroLockup,
-                delay: prefersReducedMotion ? 0 : MOTION_STAGGER.default,
-                ease: MOTION_EASINGS.reveal,
-              }}
-              className="relative w-full mt-8 md:mt-10 lg:mt-12 flex items-center justify-center"
-            >
-              <span
-                aria-hidden="true"
-                className="font-display text-[26vw] sm:text-[27vw] md:text-[21vw] lg:text-[23vw] xl:text-[clamp(18rem,24vw,23.75rem)] leading-[0.82] tracking-[-0.03em] uppercase sculpted-letter select-none"
-              >
-                PALA
-              </span>
             </motion.div>
           </section>
         </main>
