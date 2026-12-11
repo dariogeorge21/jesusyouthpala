@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
+import { ScrollProgressBar } from "@/components/motion/ScrollProgressBar";
+import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -25,10 +27,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${manrope.variable} h-full scroll-smooth antialiased`}
+      className={`${fraunces.variable} ${manrope.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-warm-off-white text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
-        {children}
+        <SmoothScrollProvider>
+          <ScrollProgressBar />
+          {children}
+        </SmoothScrollProvider>
       </body>
     </html>
   );
