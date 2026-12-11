@@ -26,6 +26,11 @@ export function TeamsSection() {
     const stage = stageRef.current;
     if (!stage) return;
 
+    // Below md (768px), mobile uses a vertical stacked layout without GSAP pinning
+    if (window.innerWidth < 768) {
+      return;
+    }
+
     if (prefersReducedMotion) {
       // Under reduced motion, disable pinning and keep Card 01 or clicked card clean
       cardRefs.current.forEach((card, idx) => {
@@ -136,10 +141,123 @@ export function TeamsSection() {
       ref={sectionRef}
       className="relative w-full bg-warm-off-white"
     >
-      {/* Pinned viewport stage */}
+      {/* MOBILE STACKED LAYOUT (< md): no pinning, horizontal underline index + 8 stacked cards */}
+      <div className="md:hidden px-5 py-[var(--spacing-section-py)]">
+        <div className="border-t border-primary/30 pt-gutter-md flex items-center justify-between">
+          <SectionIndex
+            target={3}
+            label="OUR TEAMS"
+            className="font-label text-label-sm uppercase text-on-surface-muted"
+          />
+          <span className="font-label text-label-xs uppercase text-on-surface tabular-nums">
+            01 – 08
+          </span>
+        </div>
+
+        <MaskHeading className="mt-4 font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface">
+          Eight teams, <em className="italic">one mission.</em>
+        </MaskHeading>
+
+        <p className="mt-3 font-body text-[16px] leading-[1.6] text-on-surface-muted text-pretty">
+          The people and ministries who carry Jesus Youth Pala forward, from
+          campuses and parishes to music, prayer and mission.
+        </p>
+
+        {/* Horizontal chip-free text index with active underline */}
+        <nav
+          aria-label="Team Index"
+          className="mt-6 flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-primary/20 pb-2"
+        >
+          {TEAMS_DATA.map((team, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <a
+                key={team.num}
+                href={`#team-card-${team.num}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveIndex(idx);
+                  scrollTo(`#team-card-${team.num}`);
+                }}
+                className={`shrink-0 min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-xs uppercase whitespace-nowrap border-b-2 transition-colors ${
+                  isActive
+                    ? "border-primary text-on-surface font-semibold"
+                    : "border-transparent text-on-surface-muted"
+                }`}
+              >
+                <span className="tabular-nums">{team.num}</span>
+                <span>{team.name}</span>
+              </a>
+            );
+          })}
+        </nav>
+
+        {/* 8 vertical full-width cards with 24px gap */}
+        <div className="mt-6 flex flex-col gap-6">
+          {TEAMS_DATA.map((team) => (
+            <article
+              key={team.num}
+              id={`team-card-${team.num}`}
+              className="glass-card-active rounded-deck p-6 flex flex-col justify-between gap-6"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-card text-[48px] sculpted-num tabular-nums leading-none">
+                  {team.num}
+                </span>
+                <span className="font-label text-label-xs uppercase text-on-surface-muted">
+                  {team.category}
+                </span>
+              </div>
+
+              <div>
+                <h3 className="font-display text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.15] text-on-surface">
+                  {team.name}
+                </h3>
+                <p className="mt-2 font-body text-[16px] leading-[1.6] text-on-surface-muted text-pretty">
+                  {team.description}
+                </p>
+              </div>
+
+              <div className="border-t border-primary/20 pt-4 flex flex-col items-stretch gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0">
+                    <span className="font-title text-body-sm text-on-surface">
+                      {team.coordinatorInitials}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-label text-[11px] uppercase text-on-surface-muted">
+                      TEAM COORDINATOR
+                    </span>
+                    <span className="font-body text-[16px] font-medium text-on-surface">
+                      {team.coordinatorName}
+                    </span>
+                  </div>
+                </div>
+
+                <a
+                  href={team.href}
+                  onClick={(e) => {
+                    if (team.href.startsWith("#")) {
+                      e.preventDefault();
+                      scrollTo(team.href);
+                    }
+                  }}
+                  className="w-full h-12 rounded-xl bg-primary text-on-primary font-label text-label-sm uppercase flex items-center justify-center gap-2 active:bg-on-secondary transition-colors"
+                >
+                  <span>Explore the team</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      {/* DESKTOP PINNED STAGE (md+) */}
       <div
         ref={stageRef}
-        className="relative min-h-[100svh] w-full overflow-hidden flex items-center py-6 sm:py-10 lg:py-12"
+        className="hidden md:flex relative min-h-[100dvh] w-full overflow-hidden items-center py-10 lg:py-12"
       >
         {/* LAYER 0: Large sculptural 3D matte ribbon with subtle scroll translate & rotate */}
         <div
