@@ -299,18 +299,15 @@ export function TeamsSection() {
                 // Active card sits at center; past cards compress into top slivers; upcoming cards peek below
                 let translateY = 0;
                 let scale = 1;
-                let opacity = 1;
                 let zIndex = 30;
 
                 if (offset < 0) {
                   translateY = offset * 28;
                   scale = 1 + offset * 0.025;
-                  opacity = offset === -1 ? 0.92 : 0.72;
                   zIndex = 30 + offset;
                 } else if (offset > 0) {
                   translateY = offset * 26;
                   scale = 1 - offset * 0.04;
-                  opacity = offset === 1 ? 0.88 : 0.7;
                   zIndex = 30 - offset;
                 }
 
@@ -328,7 +325,7 @@ export function TeamsSection() {
                     style={{
                       transform: `translate3d(0, ${translateY}px, 0) scale(${scale})`,
                       transformOrigin: offset < 0 ? "top center" : "bottom center",
-                      opacity,
+                      opacity: 1,
                       zIndex,
                     }}
                   >
