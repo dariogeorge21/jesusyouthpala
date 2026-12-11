@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Reveal, RevealStaggerItem } from "@/components/motion/Reveal";
+import { Reveal } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
-import { SPIRITUAL_PILLARS } from "@/lib/landing-data";
+import { PillarsScrollStack } from "@/components/sections/PillarsScrollStack";
 import {
   MOTION_DURATIONS,
   MOTION_STAGGER,
@@ -210,86 +210,8 @@ export function AboutPillarsSection() {
           </Reveal>
         </div>
 
-        {/* 5. SUBSECTION HEADER: THE SIX SPIRITUAL PILLARS */}
-        <div className="mt-16 lg:mt-pillars-gap">
-          <Reveal direction="fade">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-primary/30 pb-gutter-md">
-              <h3 className="font-headline text-headline-lg text-on-surface">
-                The Six Spiritual Pillars
-              </h3>
-              <span className="font-label text-label-sm uppercase text-on-surface-muted">
-                06 PILLARS · ONE WAY OF LIFE
-              </span>
-            </div>
-          </Reveal>
-
-          {/* 6. PILLAR CARDS: Horizontal snap track below md, grid on md+ */}
-          <div
-            tabIndex={0}
-            aria-label="The Six Spiritual Pillars"
-            className="mt-gutter-xl flex md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 -mx-5 px-5 md:mx-0 md:px-0 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            {SPIRITUAL_PILLARS.map((pillar, idx) => (
-              <RevealStaggerItem
-                key={pillar.num}
-                index={idx}
-                stagger={MOTION_STAGGER.default}
-                className="w-[72vw] shrink-0 snap-start md:w-auto"
-              >
-                <a
-                  href={pillar.href}
-                  title={pillar.description}
-                  className={`pillar-card ${pillar.gradientClass} relative h-[280px] sm:h-[320px] rounded-card p-gutter-md flex flex-col justify-between overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
-                >
-                  <svg
-                    className="pillar-rings pointer-events-none absolute inset-0 w-full h-full opacity-30"
-                    viewBox="0 0 186 320"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx={idx % 2 === 0 ? 150 : 24}
-                      cy={idx % 3 === 0 ? 180 : 140}
-                      r="84"
-                      stroke="#FFFFFF"
-                      strokeWidth="1"
-                    />
-                    <circle
-                      cx={idx % 2 === 0 ? 150 : 52}
-                      cy={idx % 3 === 0 ? 180 : 165}
-                      r="56"
-                      stroke="#FFFFFF"
-                      strokeWidth="1"
-                    />
-                  </svg>
-
-                  <div className="relative z-10 flex flex-col items-start">
-                    <span className="self-end font-label text-label-xs uppercase text-on-surface border border-primary/40 bg-warm-off-white/70 rounded-full px-2 py-0.5 whitespace-nowrap">
-                      {pillar.tag}
-                    </span>
-                    <span className="mt-gutter-xs font-card text-[68px] sm:text-card-num pillar-num tabular-nums select-none">
-                      {pillar.num}
-                    </span>
-                  </div>
-
-                  <div className="relative z-10 flex items-end justify-between gap-gutter-xs">
-                    <span className="font-title text-body-lg xl:text-title-md text-on-surface min-w-0">
-                      {pillar.title}
-                    </span>
-                    <span className="pillar-arrow-btn shrink-0 w-9 h-9 rounded-full border border-primary flex items-center justify-center text-on-surface">
-                      <span
-                        className="pillar-arrow-glyph inline-block text-sm leading-none"
-                        aria-hidden="true"
-                      >
-                        →
-                      </span>
-                    </span>
-                  </div>
-                </a>
-              </RevealStaggerItem>
-            ))}
-          </div>
-        </div>
+        {/* 5 & 6. SUBSECTION: THE SIX SPIRITUAL PILLARS (Scroll-driven card stack) */}
+        <PillarsScrollStack />
       </div>
     </section>
   );
