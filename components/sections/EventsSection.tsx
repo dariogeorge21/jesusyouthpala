@@ -1,5 +1,124 @@
+"use client";
+
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { MaskHeading } from "@/components/motion/MaskHeading";
+import { Reveal } from "@/components/motion/Reveal";
+import { SectionIndex } from "@/components/motion/SectionIndex";
 import { RECENT_EVENTS, UPCOMING_EVENTS } from "@/lib/landing-data";
+import {
+  MOTION_DISTANCES,
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_STAGGER,
+  MOTION_VIEWPORT,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
+
+function ClipRevealFrame({
+  children,
+  delay = 0,
+  className = "",
+  parallaxStrength = 0.05,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+  parallaxStrength?: number;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const { prefersReducedMotion } = useMotionPrefs();
+  const [state, setState] = useState<"idle" | "hidden" | "visible">("idle");
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.94 || prefersReducedMotion) {
+      setState("visible");
+      return;
+    }
+
+    setState("hidden");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setState("visible");
+          observer.disconnect();
+        }
+      },
+      { threshold: MOTION_VIEWPORT.threshold }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    let rafId = 0;
+
+    const updateParallax = () => {
+      rafId = 0;
+      const frame = frameRef.current;
+      const inner = innerRef.current;
+      if (!frame || !inner) return;
+
+      const rect = frame.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (rect.bottom < 0 || rect.top > vh) return;
+
+      const center = (rect.top + rect.height / 2 - vh / 2) / vh;
+      const shiftPct = Math.max(-6, Math.min(6, center * parallaxStrength * 100));
+      inner.style.transform = `translate3d(0, ${shiftPct.toFixed(2)}%, 0) scale(1.06)`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateParallax);
+    };
+
+    updateParallax();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [prefersReducedMotion, parallaxStrength]);
+
+  const isHidden = state === "hidden";
+
+  return (
+    <motion.div
+      ref={frameRef}
+      className={`overflow-hidden rounded-card ${className}`}
+      initial={false}
+      animate={
+        isHidden && !prefersReducedMotion
+          ? { clipPath: "inset(100% 0% 0% 0%)", opacity: 0 }
+          : { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }
+      }
+      transition={{
+        duration: prefersReducedMotion
+          ? MOTION_DURATIONS.reduced
+          : MOTION_DURATIONS.imageReveal,
+        delay: prefersReducedMotion || isHidden ? 0 : delay,
+        ease: MOTION_EASINGS.reveal,
+      }}
+    >
+      <div
+        ref={innerRef}
+        className="w-full h-full will-change-transform"
+        style={prefersReducedMotion ? undefined : { transform: "scale(1.06)" }}
+      >
+        {children}
+      </div>
+    </motion.div>
+  );
+}
 
 export function EventsSection() {
   return (
@@ -8,9 +127,11 @@ export function EventsSection() {
         {/* 4. HEADER ROW */}
         <header>
           <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
-            <span className="font-label text-label-sm uppercase text-on-surface-muted">
-              05 — LIFE AT JESUS YOUTH PALA
-            </span>
+            <SectionIndex
+              target={5}
+              label="LIFE AT JESUS YOUTH PALA"
+              className="font-label text-label-sm uppercase text-on-surface-muted"
+            />
             <span className="font-label text-label-sm uppercase text-on-surface-muted">
               EVENTS &amp; ACTIVITIES
             </span>
@@ -18,16 +139,22 @@ export function EventsSection() {
 
           <div className="mt-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end">
             <div className="lg:col-span-7">
-              <h2 className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+              <MaskHeading className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
                 Moments that <em className="italic">move us.</em>
-              </h2>
-              <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[420px] text-pretty">
-                Retreats, conventions, outreach and celebrations: a glimpse of
-                the life we share.
-              </p>
+              </MaskHeading>
+              <Reveal direction="up" delay={MOTION_STAGGER.default}>
+                <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[420px] text-pretty">
+                  Retreats, conventions, outreach and celebrations: a glimpse of
+                  the life we share.
+                </p>
+              </Reveal>
             </div>
 
-            <div className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-md pb-1">
+            <Reveal
+              direction="fade"
+              delay={MOTION_STAGGER.default}
+              className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-md pb-1"
+            >
               <a
                 href="#explore"
                 className="inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
@@ -42,7 +169,7 @@ export function EventsSection() {
                   ↗
                 </span>
               </a>
-            </div>
+            </Reveal>
           </div>
         </header>
 
@@ -58,20 +185,23 @@ export function EventsSection() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-gutter-lg items-start">
             {/* EVENT A (Columns 1-7): Lead Feature */}
             <article className="lg:col-span-7 photo-frame">
-              <a
-                href={UPCOMING_EVENTS[0].href}
-                className="block overflow-hidden rounded-card"
-              >
-                <Image
-                  src={UPCOMING_EVENTS[0].imageSrc}
-                  alt={UPCOMING_EVENTS[0].imageAlt}
-                  width={760}
-                  height={540}
-                  className="editorial-photo w-full h-[360px] sm:h-[460px] lg:h-[540px] object-cover rounded-card"
-                />
+              <a href={UPCOMING_EVENTS[0].href} className="block">
+                <ClipRevealFrame parallaxStrength={0.05}>
+                  <Image
+                    src={UPCOMING_EVENTS[0].imageSrc}
+                    alt={UPCOMING_EVENTS[0].imageAlt}
+                    width={760}
+                    height={540}
+                    className="editorial-photo w-full h-[360px] sm:h-[460px] lg:h-[540px] object-cover rounded-card"
+                  />
+                </ClipRevealFrame>
               </a>
 
-              <div className="mt-gutter-lg border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+              <Reveal
+                direction="up"
+                delay={MOTION_STAGGER.default}
+                className="mt-gutter-lg border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+              >
                 <div className="flex items-center gap-gutter-lg">
                   <div className="flex items-baseline gap-gutter-sm shrink-0">
                     <span className="font-display text-[44px] sm:text-display-sm text-on-surface tabular-nums">
@@ -108,25 +238,31 @@ export function EventsSection() {
                 >
                   {UPCOMING_EVENTS[0].actionLabel}
                 </a>
-              </div>
+              </Reveal>
             </article>
 
-            {/* EVENT B (Columns 8-12): Offset 96px lower on desktop */}
+            {/* EVENT B (Columns 8-12): Offset 96px lower on desktop, revealed with 80ms stagger delay */}
             <article className="lg:col-span-5 lg:mt-24 photo-frame">
-              <a
-                href={UPCOMING_EVENTS[1].href}
-                className="block overflow-hidden rounded-card"
-              >
-                <Image
-                  src={UPCOMING_EVENTS[1].imageSrc}
-                  alt={UPCOMING_EVENTS[1].imageAlt}
-                  width={540}
-                  height={600}
-                  className="editorial-photo w-full h-[380px] sm:h-[480px] lg:h-[600px] object-cover rounded-card"
-                />
+              <a href={UPCOMING_EVENTS[1].href} className="block">
+                <ClipRevealFrame
+                  delay={MOTION_DISTANCES.eventOffsetDelay / 1000}
+                  parallaxStrength={0.055}
+                >
+                  <Image
+                    src={UPCOMING_EVENTS[1].imageSrc}
+                    alt={UPCOMING_EVENTS[1].imageAlt}
+                    width={540}
+                    height={600}
+                    className="editorial-photo w-full h-[380px] sm:h-[480px] lg:h-[600px] object-cover rounded-card"
+                  />
+                </ClipRevealFrame>
               </a>
 
-              <div className="mt-gutter-lg border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+              <Reveal
+                direction="up"
+                delay={MOTION_DISTANCES.eventOffsetDelay / 1000 + MOTION_STAGGER.default}
+                className="mt-gutter-lg border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+              >
                 <div className="flex items-center gap-gutter-sm min-w-0">
                   <div className="flex items-baseline gap-gutter-xs shrink-0">
                     <span className="font-display text-[44px] sm:text-display-sm text-on-surface tabular-nums">
@@ -163,7 +299,7 @@ export function EventsSection() {
                 >
                   {UPCOMING_EVENTS[1].actionLabel}
                 </a>
-              </div>
+              </Reveal>
             </article>
           </div>
         </div>
@@ -178,22 +314,28 @@ export function EventsSection() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-gutter-lg items-start">
-            {RECENT_EVENTS.map((event) => (
+            {RECENT_EVENTS.map((event, idx) => (
               <article key={event.id} className="md:col-span-6 photo-frame">
-                <a
-                  href={event.href}
-                  className="block overflow-hidden rounded-card"
-                >
-                  <Image
-                    src={event.imageSrc}
-                    alt={event.imageAlt}
-                    width={588}
-                    height={340}
-                    className="editorial-photo w-full h-[280px] sm:h-[340px] object-cover rounded-card"
-                  />
+                <a href={event.href} className="block">
+                  <ClipRevealFrame
+                    delay={idx * MOTION_STAGGER.default}
+                    parallaxStrength={0.045}
+                  >
+                    <Image
+                      src={event.imageSrc}
+                      alt={event.imageAlt}
+                      width={588}
+                      height={340}
+                      className="editorial-photo editorial-photo-recent w-full h-[280px] sm:h-[340px] object-cover rounded-card"
+                    />
+                  </ClipRevealFrame>
                 </a>
 
-                <div className="mt-gutter-md border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <Reveal
+                  direction="up"
+                  delay={idx * MOTION_STAGGER.default}
+                  className="mt-gutter-md border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+                >
                   <div className="flex items-center gap-gutter-md">
                     <span className="font-label text-label-sm uppercase text-on-surface-muted tabular-nums shrink-0">
                       {event.month}
@@ -217,7 +359,7 @@ export function EventsSection() {
                   >
                     {event.actionLabel}
                   </a>
-                </div>
+                </Reveal>
               </article>
             ))}
           </div>

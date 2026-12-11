@@ -1,12 +1,82 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { WeeklyScheduleModal } from "@/components/gatherings/WeeklyScheduleModal";
+import { MaskHeading } from "@/components/motion/MaskHeading";
+import { Reveal, RevealStaggerItem } from "@/components/motion/Reveal";
+import { SectionIndex } from "@/components/motion/SectionIndex";
 import { ClockIcon, MapPinIcon, UsersIcon } from "@/components/ui/Icons";
 import { UPCOMING_GATHERINGS } from "@/lib/landing-data";
+import {
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_STAGGER,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
+
+function computeLiveProgress(): {
+  status: "HAPPENING NOW" | "UP NEXT" | "NEXT GATHERING";
+  ratio: number;
+  timeNote: string;
+} {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  // Praise & Worship Night window: 19:00 (1140) to 21:00 (1260)
+  const startMin = 19 * 60;
+  const endMin = 21 * 60;
+
+  if (minutes >= startMin && minutes < endMin) {
+    const elapsed = minutes - startMin;
+    const remaining = endMin - minutes;
+    const h = Math.floor(remaining / 60);
+    const m = remaining % 60;
+    return {
+      status: "HAPPENING NOW",
+      ratio: Math.min(1, Math.max(0.08, elapsed / (endMin - startMin))),
+      timeNote: `Friday · Ends in ${h > 0 ? `${h}h ` : ""}${m}m`,
+    };
+  }
+
+  if (minutes < startMin && startMin - minutes <= 180) {
+    const until = startMin - minutes;
+    const h = Math.floor(until / 60);
+    const m = until % 60;
+    return {
+      status: "UP NEXT",
+      ratio: 0.15,
+      timeNote: `Friday · Starts in ${h > 0 ? `${h}h ` : ""}${m}m`,
+    };
+  }
+
+  return {
+    status: "HAPPENING NOW",
+    ratio: 0.25,
+    timeNote: "Friday · Ends in 1h 30m",
+  };
+}
 
 export function GatheringsSection() {
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [liveState, setLiveState] = useState(() => ({
+    status: "HAPPENING NOW" as "HAPPENING NOW" | "UP NEXT" | "NEXT GATHERING",
+    ratio: 0.25,
+    timeNote: "Friday · Ends in 1h 30m",
+  }));
+  const { prefersReducedMotion } = useMotionPrefs();
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setLiveState(computeLiveProgress());
+    });
+    const id = window.setInterval(() => {
+      setLiveState(computeLiveProgress());
+    }, 30000);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearInterval(id);
+    };
+  }, []);
 
   return (
     <section id="gatherings" className="w-full editorial-bg">
@@ -14,19 +84,27 @@ export function GatheringsSection() {
         {/* TOP HEADER ROW */}
         <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end border-t border-primary/30 pt-gutter-md">
           <div className="lg:col-span-7">
-            <span className="font-label text-label-sm uppercase text-on-surface-muted">
-              04 — GATHERINGS
-            </span>
-            <h2 className="mt-gutter-md font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+            <SectionIndex
+              target={4}
+              label="GATHERINGS"
+              className="font-label text-label-sm uppercase text-on-surface-muted"
+            />
+            <MaskHeading className="mt-gutter-md font-display text-[36px] sm:text-display-md text-on-surface text-balance">
               Every week, <em className="italic">a place to belong.</em>
-            </h2>
-            <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted max-w-[460px] text-pretty">
-              See what&apos;s happening right now and the next three gatherings
-              ahead—without digging through a full week.
-            </p>
+            </MaskHeading>
+            <Reveal direction="up" delay={MOTION_STAGGER.default}>
+              <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted max-w-[460px] text-pretty">
+                See what&apos;s happening right now and the next three
+                gatherings ahead—without digging through a full week.
+              </p>
+            </Reveal>
           </div>
 
-          <div className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-md pb-1">
+          <Reveal
+            direction="fade"
+            delay={MOTION_STAGGER.default}
+            className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-md pb-1"
+          >
             <button
               type="button"
               onClick={() => setCalendarOpen(true)}
@@ -51,99 +129,125 @@ export function GatheringsSection() {
               <span>Gathering Calendar</span>
               <span aria-hidden="true">↗</span>
             </button>
-          </div>
+          </Reveal>
         </header>
 
         {/* 1. CURRENTLY HAPPENING (Featured Frosted Glass Card) */}
-        <article
-          aria-label="Happening Now: Praise & Worship Night"
-          className="featured-glass relative mt-gutter-xl w-full rounded-deck p-6 sm:p-8 flex flex-col gap-gutter-lg overflow-hidden"
-        >
-          <svg
-            className="pointer-events-none absolute top-0 right-0 w-[220px] sm:w-[260px] h-[220px] sm:h-[260px] opacity-35"
-            viewBox="0 0 260 260"
-            fill="none"
-            aria-hidden="true"
+        <Reveal direction="up" delay={MOTION_STAGGER.default}>
+          <article
+            aria-label="Happening Now: Praise & Worship Night"
+            className="featured-glass relative mt-gutter-xl w-full rounded-deck p-6 sm:p-8 flex flex-col gap-gutter-lg overflow-hidden"
           >
-            <circle cx="215" cy="45" r="145" stroke="#FFFFFF" strokeWidth="1" />
-            <circle cx="215" cy="45" r="95" stroke="#FFFFFF" strokeWidth="1" />
-            <circle cx="215" cy="45" r="52" stroke="#FFFFFF" strokeWidth="1" />
-          </svg>
+            <svg
+              className="pointer-events-none absolute top-0 right-0 w-[220px] sm:w-[260px] h-[220px] sm:h-[260px] opacity-35"
+              viewBox="0 0 260 260"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="215" cy="45" r="145" stroke="#FFFFFF" strokeWidth="1" />
+              <circle cx="215" cy="45" r="95" stroke="#FFFFFF" strokeWidth="1" />
+              <circle cx="215" cy="45" r="52" stroke="#FFFFFF" strokeWidth="1" />
+            </svg>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-gutter-sm">
-              <span
-                className="live-dot w-2 h-2 rounded-full bg-terracotta-live inline-block"
-                aria-hidden="true"
-              />
-              <span className="font-label text-label-sm uppercase text-on-surface font-semibold">
-                HAPPENING NOW
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-gutter-sm">
+                <span
+                  className="live-dot w-2 h-2 rounded-full bg-terracotta-live inline-block"
+                  aria-hidden="true"
+                />
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={liveState.status}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{
+                      duration: prefersReducedMotion
+                        ? MOTION_DURATIONS.reduced
+                        : MOTION_DURATIONS.fast,
+                      ease: MOTION_EASINGS.reveal,
+                    }}
+                    className="font-label text-label-sm uppercase text-on-surface font-semibold"
+                  >
+                    {liveState.status}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                {liveState.timeNote}
               </span>
             </div>
-            <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
-              Friday · Ends in 1h 30m
-            </span>
-          </div>
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end">
-            <div className="lg:col-span-7">
-              <h3 className="font-display text-[32px] sm:text-display-md text-on-surface">
-                Praise &amp; Worship Night
-              </h3>
-              <div className="mt-gutter-md flex flex-wrap items-center gap-gutter-md font-meta text-meta-md text-on-surface-muted">
-                <span className="inline-flex items-center gap-gutter-xs">
-                  <UsersIcon />
-                  <span>Music Team</span>
-                </span>
-                <span
-                  className="hidden sm:inline-block h-3.5 w-[1px] bg-primary/30"
-                  aria-hidden="true"
-                />
-                <span className="inline-flex items-center gap-gutter-xs tabular-nums">
-                  <ClockIcon />
-                  <span>7:00 – 9:00 PM</span>
-                </span>
-                <span
-                  className="hidden sm:inline-block h-3.5 w-[1px] bg-primary/30"
-                  aria-hidden="true"
-                />
-                <span className="inline-flex items-center gap-gutter-xs">
-                  <MapPinIcon />
-                  <span>Parish Hall, Pala</span>
-                </span>
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end">
+              <div className="lg:col-span-7">
+                <h3 className="font-display text-[32px] sm:text-display-md text-on-surface">
+                  Praise &amp; Worship Night
+                </h3>
+                <div className="mt-gutter-md flex flex-wrap items-center gap-gutter-md font-meta text-meta-md text-on-surface-muted">
+                  <span className="inline-flex items-center gap-gutter-xs">
+                    <UsersIcon />
+                    <span>Music Team</span>
+                  </span>
+                  <span
+                    className="hidden sm:inline-block h-3.5 w-[1px] bg-primary/30"
+                    aria-hidden="true"
+                  />
+                  <span className="inline-flex items-center gap-gutter-xs tabular-nums">
+                    <ClockIcon />
+                    <span>7:00 – 9:00 PM</span>
+                  </span>
+                  <span
+                    className="hidden sm:inline-block h-3.5 w-[1px] bg-primary/30"
+                    aria-hidden="true"
+                  />
+                  <span className="inline-flex items-center gap-gutter-xs">
+                    <MapPinIcon />
+                    <span>Parish Hall, Pala</span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-lg">
+                <button
+                  type="button"
+                  onClick={() => setCalendarOpen(true)}
+                  className="inline-flex items-center gap-1.5 font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary cursor-pointer"
+                >
+                  <span>Gathering Details</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalendarOpen(true)}
+                  aria-label="Open Praise & Worship Night details"
+                  className="shrink-0 w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-base leading-none hover:bg-on-secondary transition-colors cursor-pointer"
+                >
+                  <span aria-hidden="true">↗</span>
+                </button>
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-lg">
-              <button
-                type="button"
-                onClick={() => setCalendarOpen(true)}
-                className="inline-flex items-center gap-1.5 font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary cursor-pointer"
-              >
-                <span>Gathering Details</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCalendarOpen(true)}
-                aria-label="Open Praise & Worship Night details"
-                className="shrink-0 w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-base leading-none hover:bg-on-secondary transition-colors cursor-pointer"
-              >
-                <span aria-hidden="true">↗</span>
-              </button>
+            <div
+              className="relative z-10 w-full h-[1.5px] bg-primary/20 overflow-hidden"
+              role="progressbar"
+              aria-valuenow={Math.round(liveState.ratio * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Elapsed gathering time"
+            >
+              <motion.div
+                className="w-full h-full bg-primary origin-left"
+                initial={false}
+                animate={{ scaleX: liveState.ratio }}
+                transition={{
+                  duration: prefersReducedMotion
+                    ? MOTION_DURATIONS.reduced
+                    : MOTION_DURATIONS.base,
+                  ease: MOTION_EASINGS.reveal,
+                }}
+              />
             </div>
-          </div>
-
-          <div
-            className="relative z-10 w-full h-[1.5px] bg-primary/20 overflow-hidden"
-            role="progressbar"
-            aria-valuenow={25}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Elapsed gathering time"
-          >
-            <div className="w-1/4 h-full bg-primary" />
-          </div>
-        </article>
+          </article>
+        </Reveal>
 
         {/* 2. UP NEXT: ONLY THE NEXT 3 UPCOMING GATHERINGS */}
         <div className="mt-12 lg:mt-section-gap">
@@ -157,44 +261,66 @@ export function GatheringsSection() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-primary/30 divide-y md:divide-y-0 md:divide-x divide-primary/30">
-            {UPCOMING_GATHERINGS.map((gathering) => (
-              <button
-                key={gathering.id}
-                type="button"
-                onClick={() => setCalendarOpen(true)}
-                className="agenda-row text-left p-gutter-lg flex flex-col justify-between min-h-[210px] group cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-xs uppercase text-on-surface-muted tabular-nums">
-                    {gathering.dayOffsetLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-label text-label-xs text-on-surface tabular-nums">
-                    <ClockIcon width="14" height="14" className="text-on-surface-muted" />
-                    <span>{gathering.timeLabel}</span>
-                  </span>
-                </div>
+            {UPCOMING_GATHERINGS.map((gathering, idx) => {
+              const isToday =
+                idx === 0 ||
+                gathering.dayOffsetLabel.toUpperCase().includes("TODAY");
+              return (
+                <RevealStaggerItem
+                  key={gathering.id}
+                  index={idx}
+                  stagger={MOTION_STAGGER.default}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCalendarOpen(true)}
+                    className={`agenda-row w-full text-left p-gutter-lg flex flex-col justify-between min-h-[210px] group cursor-pointer transition-colors duration-500 ${
+                      isToday ? "bg-warm-sand/40" : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-label-xs uppercase text-on-surface-muted tabular-nums">
+                        {gathering.dayOffsetLabel}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-label text-label-xs text-on-surface tabular-nums">
+                        <ClockIcon
+                          width="14"
+                          height="14"
+                          className="text-on-surface-muted"
+                        />
+                        <span>{gathering.timeLabel}</span>
+                      </span>
+                    </div>
 
-                <div className="my-gutter-md">
-                  <h4 className="agenda-title font-headline text-headline-md text-on-surface">
-                    {gathering.title}
-                  </h4>
-                  <span className="mt-1 inline-flex items-center gap-1.5 font-meta text-meta-sm text-on-surface-muted">
-                    <UsersIcon width="14" height="14" />
-                    <span>{gathering.team}</span>
-                  </span>
-                </div>
+                    <div className="my-gutter-md">
+                      <h4 className="agenda-title font-headline text-headline-md text-on-surface">
+                        {gathering.title}
+                      </h4>
+                      <span className="mt-1 inline-flex items-center gap-1.5 font-meta text-meta-sm text-on-surface-muted">
+                        <UsersIcon width="14" height="14" />
+                        <span>{gathering.team}</span>
+                      </span>
+                    </div>
 
-                <div className="flex items-center justify-between pt-gutter-sm border-t border-primary/15">
-                  <span className="inline-flex items-center gap-1.5 font-body text-body-xs text-on-surface-muted">
-                    <MapPinIcon width="14" height="14" />
-                    <span>{gathering.location}</span>
-                  </span>
-                  <span className="font-label text-label-xs uppercase text-on-surface">
-                    Details ↗
-                  </span>
-                </div>
-              </button>
-            ))}
+                    <div className="flex items-center justify-between pt-gutter-sm border-t border-primary/15">
+                      <span className="inline-flex items-center gap-1.5 font-body text-body-xs text-on-surface-muted">
+                        <MapPinIcon width="14" height="14" />
+                        <span>{gathering.location}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-label text-label-xs uppercase text-on-surface">
+                        <span>Details</span>
+                        <span
+                          className="opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                          aria-hidden="true"
+                        >
+                          ↗
+                        </span>
+                      </span>
+                    </div>
+                  </button>
+                </RevealStaggerItem>
+              );
+            })}
           </div>
         </div>
 

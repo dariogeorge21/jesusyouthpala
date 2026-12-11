@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
+import { RevealStaggerItem } from "@/components/motion/Reveal";
 import {
   HandHeartIcon,
   SendIcon,
@@ -10,6 +12,8 @@ import {
   INITIAL_INTENTIONS,
   type PrayerIntention,
 } from "@/lib/landing-data";
+import { MOTION_DURATIONS, MOTION_STAGGER } from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 export function PrayerIntentionsPanel() {
   const [intentionText, setIntentionText] = useState("");
@@ -19,6 +23,7 @@ export function PrayerIntentionsPanel() {
   );
   const [intentions, setIntentions] =
     useState<PrayerIntention[]>(INITIAL_INTENTIONS);
+  const { prefersReducedMotion } = useMotionPrefs();
 
   const handleIntentionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,33 +158,48 @@ export function PrayerIntentionsPanel() {
         </div>
 
         <div className="border-t border-primary/25 divide-y divide-primary/25">
-          {intentions.map((item) => (
-            <article
+          {intentions.map((item, idx) => (
+            <RevealStaggerItem
               key={item.id}
-              className={`px-gutter-md py-gutter-md transition-colors ${
-                item.prayed ? "bg-warm-sand/60" : ""
-              }`}
+              index={idx}
+              stagger={MOTION_STAGGER.intentions}
             >
-              <span className="font-label text-label-sm uppercase text-on-surface-muted">
-                {item.author} · {item.timeAgo}
-              </span>
-              <p className="mt-gutter-xs font-body text-body-sm text-on-surface text-pretty">
-                {item.text}
-              </p>
-              <div className="mt-gutter-sm flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => togglePrayed(item.id)}
-                  className="inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
-                >
-                  <HandHeartIcon filled={item.prayed} />
-                  <span>{item.prayed ? "PRAYED ✓" : "I PRAYED"}</span>
-                </button>
-                <span className="font-meta text-meta-sm text-on-surface-muted tabular-nums">
-                  {item.count} prayed
+              <article
+                className={`px-gutter-md py-gutter-md transition-colors ${
+                  item.prayed ? "bg-warm-sand/60" : ""
+                }`}
+              >
+                <span className="font-label text-label-sm uppercase text-on-surface-muted">
+                  {item.author} · {item.timeAgo}
                 </span>
-              </div>
-            </article>
+                <p className="mt-gutter-xs font-body text-body-sm text-on-surface text-pretty">
+                  {item.text}
+                </p>
+                <div className="mt-gutter-sm flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => togglePrayed(item.id)}
+                    className="inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
+                  >
+                    <motion.span
+                      className="inline-flex"
+                      animate={
+                        item.prayed && !prefersReducedMotion
+                          ? { scale: [1, 1.15, 1] }
+                          : { scale: 1 }
+                      }
+                      transition={{ duration: MOTION_DURATIONS.fast }}
+                    >
+                      <HandHeartIcon filled={item.prayed} />
+                    </motion.span>
+                    <span>{item.prayed ? "PRAYED ✓" : "I PRAYED"}</span>
+                  </button>
+                  <span className="font-meta text-meta-sm text-on-surface-muted tabular-nums">
+                    {item.count} prayed
+                  </span>
+                </div>
+              </article>
+            </RevealStaggerItem>
           ))}
         </div>
       </div>

@@ -1,6 +1,10 @@
+import { MaskHeading } from "@/components/motion/MaskHeading";
+import { Reveal } from "@/components/motion/Reveal";
+import { SectionIndex } from "@/components/motion/SectionIndex";
 import { ChurchPrayersStrip } from "@/components/prayer/ChurchPrayersStrip";
 import { HailMaryCounter } from "@/components/prayer/HailMaryCounter";
 import { PrayerIntentionsPanel } from "@/components/prayer/PrayerIntentionsPanel";
+import { MOTION_STAGGER } from "@/lib/motion/tokens";
 
 export function PrayerCornerSection() {
   return (
@@ -9,9 +13,11 @@ export function PrayerCornerSection() {
         {/* HEADER ROW */}
         <header>
           <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
-            <span className="font-label text-label-sm uppercase text-on-surface-muted">
-              06 — PRAYER CORNER
-            </span>
+            <SectionIndex
+              target={6}
+              label="PRAYER CORNER"
+              className="font-label text-label-sm uppercase text-on-surface-muted"
+            />
             <span className="font-label text-label-sm uppercase text-on-surface-muted">
               A SPACE FOR PRAYER &amp; FELLOWSHIP
             </span>
@@ -19,13 +25,15 @@ export function PrayerCornerSection() {
 
           <div className="mt-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end">
             <div className="lg:col-span-7">
-              <h2 className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+              <MaskHeading className="font-display text-[36px] sm:text-display-md text-on-surface text-balance">
                 Pray with us, <em className="italic">pray for one another.</em>
-              </h2>
-              <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[480px] text-pretty">
-                Share an intention, hold others in prayer, count your Hail
-                Marys, and discover the prayers of the Church.
-              </p>
+              </MaskHeading>
+              <Reveal direction="up" delay={MOTION_STAGGER.default}>
+                <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[480px] text-pretty">
+                  Share an intention, hold others in prayer, count your Hail
+                  Marys, and discover the prayers of the Church.
+                </p>
+              </Reveal>
             </div>
 
             <div className="lg:col-span-4 lg:col-start-9 flex items-center lg:justify-end gap-gutter-md pb-1">

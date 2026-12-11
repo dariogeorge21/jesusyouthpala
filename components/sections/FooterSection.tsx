@@ -1,17 +1,57 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
+import {
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_STAGGER,
+  MOTION_VIEWPORT,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
+
+const WORDMARK_ROW_1 = "JESUSYOUTH".split("");
+const WORDMARK_ROW_2 = "PALA".split("");
 
 export function FooterSection() {
+  const footerRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
 
+  const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
+  const { scrollTo } = useSmoothScroll();
+  const [lettersVisible, setLettersVisible] = useState(true);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+
+    const isInitiallyVisible = el.getBoundingClientRect().top < window.innerHeight * 0.94;
+    if (!isInitiallyVisible && !prefersReducedMotion) {
+      setLettersVisible(false);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setLettersVisible(true);
+        }
+      },
+      { threshold: MOTION_VIEWPORT.threshold }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const prefersReduced = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReduced) return;
+    if (prefersReducedMotion || isTouchDevice) return;
 
     const stage = stageRef.current;
     const tilt = tiltRef.current;
@@ -21,8 +61,9 @@ export function FooterSection() {
     const rect = stage.getBoundingClientRect();
     const relX = (e.clientX - rect.left) / rect.width;
     const relY = (e.clientY - rect.top) / rect.height;
-    const rotY = (relX - 0.5) * 4.5;
-    const rotX = (0.5 - relY) * 3.5;
+    // Max 3 deg tilt toward cursor
+    const rotY = Math.max(-3, Math.min(3, (relX - 0.5) * 6));
+    const rotX = Math.max(-3, Math.min(3, (0.5 - relY) * 6));
 
     tilt.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
     sheen.style.setProperty("--sheen-x", `${(relX * 100).toFixed(1)}%`);
@@ -39,14 +80,12 @@ export function FooterSection() {
   };
 
   const scrollToTop = () => {
-    const prefersReduced = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    scrollTo(0);
   };
 
   return (
     <footer
+      ref={footerRef}
       id="site-footer"
       className="w-full min-h-[680px] lg:min-h-[820px] evening-bg flex flex-col justify-between pt-gutter-xl pb-10 overflow-hidden"
     >
@@ -158,16 +197,73 @@ export function FooterSection() {
 
           {/* ROW 1: JESUSYOUTH */}
           <div
-            className="wordmark-text w-full whitespace-nowrap"
+            className="wordmark-text w-full whitespace-nowrap overflow-hidden"
             aria-label="Jesus Youth Pala"
           >
-            JESUSYOUTH
+            {WORDMARK_ROW_1.map((char, idx) => (
+              <span
+                key={`r1-${idx}`}
+                className="inline-block overflow-hidden align-bottom"
+              >
+                <motion.span
+                  className="inline-block"
+                  initial={false}
+                  animate={
+                    lettersVisible
+                      ? { y: "0%", opacity: 1 }
+                      : { y: prefersReducedMotion ? "0%" : "100%", opacity: 0 }
+                  }
+                  transition={{
+                    duration: prefersReducedMotion
+                      ? MOTION_DURATIONS.reduced
+                      : MOTION_DURATIONS.base,
+                    delay:
+                      prefersReducedMotion || !lettersVisible
+                        ? 0
+                        : idx * MOTION_STAGGER.letter,
+                    ease: MOTION_EASINGS.reveal,
+                  }}
+                >
+                  {char}
+                </motion.span>
+              </span>
+            ))}
           </div>
 
           {/* ROW 2: PALA + GIANT SLANTED ARROW + COPYRIGHT */}
           <div className="flex flex-wrap items-end justify-between gap-gutter-lg mt-2">
             <div className="flex items-end gap-gutter-lg sm:gap-gutter-xl">
-              <span className="wordmark-text">PALA</span>
+              <span className="wordmark-text overflow-hidden">
+                {WORDMARK_ROW_2.map((char, idx) => (
+                  <span
+                    key={`r2-${idx}`}
+                    className="inline-block overflow-hidden align-bottom"
+                  >
+                    <motion.span
+                      className="inline-block"
+                      initial={false}
+                      animate={
+                        lettersVisible
+                          ? { y: "0%", opacity: 1 }
+                          : { y: prefersReducedMotion ? "0%" : "100%", opacity: 0 }
+                      }
+                      transition={{
+                        duration: prefersReducedMotion
+                          ? MOTION_DURATIONS.reduced
+                          : MOTION_DURATIONS.base,
+                        delay:
+                          prefersReducedMotion || !lettersVisible
+                            ? 0
+                            : (WORDMARK_ROW_1.length + idx) *
+                              MOTION_STAGGER.letter,
+                        ease: MOTION_EASINGS.reveal,
+                      }}
+                    >
+                      {char}
+                    </motion.span>
+                  </span>
+                ))}
+              </span>
 
               {/* 5. SIGNATURE ARROW INTERACTION (Back to Top) */}
               <button
@@ -176,11 +272,29 @@ export function FooterSection() {
                 aria-label="Back to top"
                 className="back-to-top-btn group relative flex flex-col items-center pb-2 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm"
               >
-                <svg
-                  className="pointer-events-none absolute -top-4 -right-5 w-16 h-16 opacity-10"
+                <motion.svg
+                  className="pointer-events-none absolute -top-4 -right-5 w-16 h-16"
                   viewBox="0 0 64 64"
                   fill="none"
                   aria-hidden="true"
+                  animate={
+                    prefersReducedMotion || !inView
+                      ? { x: 0, y: 0, opacity: 0.1 }
+                      : {
+                          x: [0, 8, 0],
+                          y: [0, -8, 0],
+                          opacity: [0.07, 0.13, 0.07],
+                        }
+                  }
+                  transition={
+                    prefersReducedMotion || !inView
+                      ? { duration: 0 }
+                      : {
+                          duration: MOTION_DURATIONS.ghostDrift,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }
+                  }
                 >
                   <path
                     d="M16 48L48 16M48 16H24M48 16V40"
@@ -189,12 +303,31 @@ export function FooterSection() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                </svg>
-                <svg
-                  className="pointer-events-none absolute -top-9 -right-10 w-12 h-12 opacity-10"
+                </motion.svg>
+                <motion.svg
+                  className="pointer-events-none absolute -top-9 -right-10 w-12 h-12"
                   viewBox="0 0 64 64"
                   fill="none"
                   aria-hidden="true"
+                  animate={
+                    prefersReducedMotion || !inView
+                      ? { x: 0, y: 0, opacity: 0.1 }
+                      : {
+                          x: [0, 10, 0],
+                          y: [0, -10, 0],
+                          opacity: [0.05, 0.11, 0.05],
+                        }
+                  }
+                  transition={
+                    prefersReducedMotion || !inView
+                      ? { duration: 0 }
+                      : {
+                          duration: MOTION_DURATIONS.ghostDrift,
+                          delay: 1.5,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }
+                  }
                 >
                   <path
                     d="M16 48L48 16M48 16H24M48 16V40"
@@ -203,7 +336,7 @@ export function FooterSection() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                </svg>
+                </motion.svg>
 
                 <svg
                   className="giant-arrow-svg w-[72px] h-[72px] sm:w-[112px] sm:h-[112px] lg:w-[144px] lg:h-[144px] text-on-surface"

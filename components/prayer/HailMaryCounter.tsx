@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_SPRINGS,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 const STORAGE_KEY = "jy_pala_hail_mary_today";
 const HAIL_MARY_EVENT = "jy-hail-mary-change";
@@ -46,12 +53,27 @@ export function HailMaryCounter() {
   const [monthlyTotal, setMonthlyTotal] = useState(12480);
   const [fullPrayerExpanded, setFullPrayerExpanded] = useState(false);
   const [haloPulseKey, setHaloPulseKey] = useState(0);
+  const [completionGlow, setCompletionGlow] = useState(false);
+  const [inView, setInView] = useState(true);
+  const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
 
+  const cardContainerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [sliderRatio, setSliderRatio] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [trackWidth, setTrackWidth] = useState(460);
   const knobWidth = 56;
+
+  useEffect(() => {
+    const el = cardContainerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => setInView(Boolean(entries[0]?.isIntersecting)),
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const updateTrackMetrics = () => {
@@ -75,6 +97,8 @@ export function HailMaryCounter() {
       setHaloPulseKey((k) => k + 1);
     }
     setMonthlyTotal((prev) => prev + 1);
+    setCompletionGlow(true);
+    window.setTimeout(() => setCompletionGlow(false), 500);
   };
 
   const resetToday = () => {
@@ -99,7 +123,10 @@ export function HailMaryCounter() {
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
-    setSliderRatio(computeRatioFromClientX(e.clientX));
+    const ratio = computeRatioFromClientX(e.clientX);
+    // Magnetic snap at the end of the track (desktop only)
+    const snapped = !isTouchDevice && !prefersReducedMotion && ratio >= 0.88 ? 1 : ratio;
+    setSliderRatio(snapped);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -114,12 +141,27 @@ export function HailMaryCounter() {
 
   const maxTravel = Math.max(0, trackWidth - knobWidth - 8);
   const knobX = sliderRatio * maxTravel;
+  const digits = String(todayCount).split("");
 
   return (
-    <div className="lg:col-span-6 relative">
-      <div
+    <div ref={cardContainerRef} className="lg:col-span-6 relative">
+      <motion.div
         className="pointer-events-none absolute -inset-10 candle-glow rounded-full"
         aria-hidden="true"
+        animate={
+          prefersReducedMotion || !inView
+            ? { opacity: 0.7 }
+            : { opacity: [0.6, 0.8, 0.6] }
+        }
+        transition={
+          prefersReducedMotion || !inView
+            ? { duration: 0 }
+            : {
+                duration: MOTION_DURATIONS.candleLoop,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }
+        }
       />
 
       <div className="relative counter-glass rounded-deck w-full min-h-[580px] sm:min-h-[620px] px-6 sm:px-gutter-xl py-gutter-xl flex flex-col justify-between overflow-hidden">
@@ -179,10 +221,42 @@ export function HailMaryCounter() {
         {/* Center count + Decade beads + Pray-along */}
         <div className="relative z-10 flex flex-col items-center text-center my-gutter-lg">
           <div
-            className="sculpted-count tabular-nums select-none"
+            className="sculpted-count tabular-nums select-none inline-flex items-center justify-center"
             aria-live="polite"
+            aria-label={`${todayCount} Hail Marys prayed today`}
           >
-            {todayCount}
+            {digits.map((digit, i) => (
+              <span
+                key={`slot-${digits.length - i}`}
+                className="relative inline-flex overflow-hidden leading-[0.95] px-[1px]"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={`${digits.length - i}-${digit}`}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { y: "55%", opacity: 0 }
+                    }
+                    animate={{ y: "0%", opacity: 1 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { y: "-55%", opacity: 0 }
+                    }
+                    transition={{
+                      duration: prefersReducedMotion
+                        ? MOTION_DURATIONS.reduced
+                        : MOTION_DURATIONS.fast,
+                      ease: MOTION_EASINGS.reveal,
+                    }}
+                    className="inline-block"
+                  >
+                    {digit}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            ))}
           </div>
           <span className="mt-gutter-xs font-label text-label-sm uppercase text-on-surface-muted">
             PRAYED TODAY
@@ -193,16 +267,30 @@ export function HailMaryCounter() {
               className="flex items-center gap-gutter-sm sm:gap-gutter-md"
               aria-label={`Rosary decade progress: ${beadCount} of 10`}
             >
-              {Array.from({ length: 10 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`w-2.5 h-2.5 rounded-full transition-colors ${
-                    i < beadCount
-                      ? "bg-primary"
-                      : "border border-primary/60"
-                  }`}
-                />
-              ))}
+              {Array.from({ length: 10 }).map((_, i) => {
+                const filled = i < beadCount;
+                return (
+                  <motion.span
+                    key={i}
+                    initial={false}
+                    animate={{
+                      scale: filled ? 1 : 0.9,
+                      boxShadow: filled
+                        ? "0 0 8px rgba(111, 78, 55, 0.35)"
+                        : "0 0 0 rgba(111, 78, 55, 0)",
+                    }}
+                    transition={{
+                      duration: prefersReducedMotion
+                        ? MOTION_DURATIONS.reduced
+                        : MOTION_DURATIONS.beadFill,
+                      ease: MOTION_EASINGS.reveal,
+                    }}
+                    className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                      filled ? "bg-primary" : "border border-primary/60"
+                    }`}
+                  />
+                );
+              })}
             </div>
             <span className="font-meta text-meta-sm text-on-surface-muted tabular-nums">
               Decade {decadeIndex} · {beadCount} of 10
@@ -246,10 +334,12 @@ export function HailMaryCounter() {
             className="relative w-full max-w-[460px] h-16 rounded-full bg-surface-container/60 border border-primary/30 flex items-center px-1 overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
           >
             <div
-              className={`absolute inset-y-0 left-0 slide-trail rounded-full pointer-events-none ${
-                isDragging ? "" : "transition-[width] duration-300 ease-out"
+              className={`absolute inset-0 slide-trail rounded-full pointer-events-none origin-left ${
+                isDragging ? "" : "transition-transform duration-300 ease-out"
               }`}
-              style={{ width: `${Math.max(12, sliderRatio * 100)}%` }}
+              style={{
+                transform: `scaleX(${Math.max(0.12, sliderRatio)})`,
+              }}
             />
 
             <span
@@ -259,11 +349,22 @@ export function HailMaryCounter() {
               Slide to pray a Hail Mary
             </span>
 
-            <div
-              className={`absolute z-20 left-1 top-1 w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center knob-glow pointer-events-none ${
-                isDragging ? "" : "transition-transform duration-300 ease-out"
-              }`}
-              style={{ transform: `translateX(${knobX}px)` }}
+            <motion.div
+              className="absolute z-20 left-1 top-1 w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center knob-glow pointer-events-none"
+              animate={{
+                x: knobX,
+                scale: completionGlow && !prefersReducedMotion ? [1, 1.12, 1] : 1,
+                boxShadow: completionGlow
+                  ? "0 0 24px rgba(111, 78, 55, 0.45), 0 0 0 8px rgba(237, 227, 216, 0.85)"
+                  : "0 6px 18px rgba(111, 78, 55, 0.24), 0 0 0 6px rgba(237, 227, 216, 0.55)",
+              }}
+              transition={
+                isDragging
+                  ? { duration: 0 }
+                  : prefersReducedMotion
+                    ? { duration: MOTION_DURATIONS.reduced }
+                    : MOTION_SPRINGS.knob
+              }
             >
               <svg
                 width="20"
@@ -279,7 +380,7 @@ export function HailMaryCounter() {
                 <path d="m6 17 5-5-5-5" />
                 <path d="m13 17 5-5-5-5" />
               </svg>
-            </div>
+            </motion.div>
           </div>
 
           <div className="w-full max-w-[460px] mt-gutter-md flex items-center justify-between">

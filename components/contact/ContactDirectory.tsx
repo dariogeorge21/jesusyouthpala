@@ -1,7 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { MailIcon, PhoneIcon } from "@/components/ui/Icons";
+import {
+  MOTION_DISTANCES,
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_VIEWPORT,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 const SOCIAL_CHANNELS = [
   { label: "Instagram", href: "https://instagram.com/jesusyouthpala" },
@@ -12,6 +20,30 @@ const SOCIAL_CHANNELS = [
 
 export function ContactDirectory() {
   const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const { prefersReducedMotion } = useMotionPrefs();
+  const [state, setState] = useState<"idle" | "hidden" | "visible">("idle");
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.94 || prefersReducedMotion) {
+      setState("visible");
+      return;
+    }
+    setState("hidden");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setState("visible");
+          observer.disconnect();
+        }
+      },
+      { threshold: MOTION_VIEWPORT.threshold }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
 
   const handleCopyEmail = () => {
     if (navigator.clipboard?.writeText) {
@@ -21,8 +53,23 @@ export function ContactDirectory() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const isHidden = state === "hidden";
+
   return (
-    <div className="lg:col-span-5 flex flex-col">
+    <motion.div
+      ref={ref}
+      initial={false}
+      animate={
+        isHidden
+          ? { opacity: 0, x: prefersReducedMotion ? 0 : -MOTION_DISTANCES.revealOffset }
+          : { opacity: 1, x: 0 }
+      }
+      transition={{
+        duration: prefersReducedMotion ? MOTION_DURATIONS.reduced : MOTION_DURATIONS.base,
+        ease: MOTION_EASINGS.reveal,
+      }}
+      className="lg:col-span-5 flex flex-col"
+    >
       {/* (a) PRIMARY EMAIL */}
       <div>
         <div className="flex items-center gap-gutter-sm">
@@ -188,6 +235,6 @@ export function ContactDirectory() {
           ))}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

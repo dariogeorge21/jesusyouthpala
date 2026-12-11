@@ -1,22 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { SendIcon, ShieldCheckIcon } from "@/components/ui/Icons";
+import {
+  MOTION_DISTANCES,
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_VIEWPORT,
+} from "@/lib/motion/tokens";
+import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 export function ContactFormPanel() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [enquiryType, setEnquiryType] = useState("joining");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { prefersReducedMotion } = useMotionPrefs();
+  const [revealState, setRevealState] = useState<"idle" | "hidden" | "visible">("idle");
+
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.94 || prefersReducedMotion) {
+      setRevealState("visible");
+      return;
+    }
+    setRevealState("hidden");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setRevealState("visible");
+          observer.disconnect();
+        }
+      },
+      { threshold: MOTION_VIEWPORT.threshold }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
 
   const validateEmail = (value: string) => {
     const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
     setEmailError(
       valid ? null : "Please enter a valid email, e.g. name@example.com"
     );
+    if (!valid) setShakeKey((k) => k + 1);
     return valid;
   };
 
@@ -33,8 +69,23 @@ export function ContactFormPanel() {
     }, 450);
   };
 
+  const isHidden = revealState === "hidden";
+
   return (
-    <div className="lg:col-span-6 lg:col-start-7 flex lg:justify-end">
+    <motion.div
+      ref={panelRef}
+      initial={false}
+      animate={
+        isHidden
+          ? { opacity: 0, x: prefersReducedMotion ? 0 : MOTION_DISTANCES.revealOffset }
+          : { opacity: 1, x: 0 }
+      }
+      transition={{
+        duration: prefersReducedMotion ? MOTION_DURATIONS.reduced : MOTION_DURATIONS.base,
+        ease: MOTION_EASINGS.reveal,
+      }}
+      className="lg:col-span-6 lg:col-start-7 flex lg:justify-end"
+    >
       <div className="relative form-glass rounded-deck w-full min-h-[620px] p-6 sm:p-gutter-xl overflow-hidden">
         <svg
           className="pointer-events-none absolute -top-20 -right-20 w-72 h-72"
@@ -68,73 +119,138 @@ export function ContactFormPanel() {
           />
         </svg>
 
-        {!submittedName ? (
-          <div className="relative z-10">
-            <h3 className="font-headline text-headline-md text-on-surface">
-              Send us a message
-            </h3>
-            <p className="mt-gutter-xs font-meta text-meta-sm text-on-surface-muted">
-              All fields are required
-            </p>
-
-            <form
-              onSubmit={handleSubmit}
-              className="mt-gutter-lg flex flex-col gap-5"
-              noValidate
+        <AnimatePresence mode="wait">
+          {!submittedName ? (
+            <motion.div
+              key="contact-form"
+              initial={false}
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -8 }
+              }
+              transition={{
+                duration: prefersReducedMotion
+                  ? MOTION_DURATIONS.reduced
+                  : MOTION_DURATIONS.fast,
+                ease: MOTION_EASINGS.reveal,
+              }}
+              className="relative z-10"
             >
-              <div>
-                <label
-                  htmlFor="full-name"
-                  className="block font-meta text-meta-sm font-medium text-on-surface mb-gutter-sm"
-                >
-                  Full Name
-                </label>
-                <input
-                  id="full-name"
-                  name="fullName"
-                  type="text"
-                  placeholder="Maria Joseph"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                  className="w-full h-[52px] rounded-xl bg-surface-container-low border border-primary/25 px-gutter-md font-body text-body-sm text-on-surface focus:border-primary focus:ring-4 focus:ring-warm-sand focus:outline-none"
-                />
-              </div>
+              <h3 className="font-headline text-headline-md text-on-surface">
+                Send us a message
+              </h3>
+              <p className="mt-gutter-xs font-meta text-meta-sm text-on-surface-muted">
+                All fields are required
+              </p>
 
-              <div>
-                <label
-                  htmlFor="email-address"
-                  className="block font-meta text-meta-sm font-medium text-on-surface mb-gutter-sm"
-                >
-                  Email Address
-                </label>
-                <input
-                  id="email-address"
-                  name="email"
-                  type="email"
-                  placeholder="maria@example.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (emailError) validateEmail(e.target.value);
-                  }}
-                  onBlur={() => {
-                    if (email) validateEmail(email);
-                  }}
-                  aria-invalid={emailError ? "true" : "false"}
-                  aria-describedby={emailError ? "email-error" : undefined}
-                  required
-                  className={`w-full h-[52px] rounded-xl bg-surface-container-low px-gutter-md font-body text-body-sm text-on-surface focus:ring-4 focus:ring-warm-sand focus:outline-none ${
-                    emailError
-                      ? "border-[1.5px] border-terracotta-live focus:border-terracotta-live"
-                      : "border border-primary/25 focus:border-primary"
-                  }`}
-                />
-                {emailError && (
-                  <p
-                    id="email-error"
-                    className="mt-gutter-sm flex items-center gap-gutter-xs font-meta text-meta-sm text-on-surface"
+              <form
+                onSubmit={handleSubmit}
+                className="mt-gutter-lg flex flex-col gap-5"
+                noValidate
+              >
+                <div>
+                  <label
+                    htmlFor="full-name"
+                    className="block font-meta text-meta-sm font-medium text-on-surface mb-gutter-sm"
                   >
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="full-name"
+                      name="fullName"
+                      type="text"
+                      placeholder="Maria Joseph"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      onFocus={() => setFocusedField("fullName")}
+                      onBlur={() => setFocusedField(null)}
+                      required
+                      className="w-full h-[52px] rounded-xl bg-surface-container-low border border-primary/25 px-gutter-md font-body text-body-sm text-on-surface focus:border-primary focus:ring-4 focus:ring-warm-sand focus:outline-none"
+                    />
+                    <motion.span
+                      className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] bg-primary origin-left"
+                      initial={false}
+                      animate={{ scaleX: focusedField === "fullName" ? 1 : 0 }}
+                      transition={{
+                        duration: prefersReducedMotion
+                          ? MOTION_DURATIONS.reduced
+                          : MOTION_DURATIONS.fast,
+                        ease: MOTION_EASINGS.reveal,
+                      }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="email-address"
+                    className="block font-meta text-meta-sm font-medium text-on-surface mb-gutter-sm"
+                  >
+                    Email Address
+                  </label>
+                  <motion.div
+                    key={shakeKey}
+                    className="relative"
+                    animate={
+                      shakeKey > 0 && emailError && !prefersReducedMotion
+                        ? { x: [0, -2, 2, -2, 2, -2, 2, 0] }
+                        : { x: 0 }
+                    }
+                    transition={{ duration: MOTION_DURATIONS.errorShake }}
+                  >
+                    <input
+                      id="email-address"
+                      name="email"
+                      type="email"
+                      placeholder="maria@example.com"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (emailError) validateEmail(e.target.value);
+                      }}
+                      onFocus={() => setFocusedField("email")}
+                      onBlur={() => {
+                        setFocusedField(null);
+                        if (email) validateEmail(email);
+                      }}
+                      aria-invalid={emailError ? "true" : "false"}
+                      aria-describedby={emailError ? "email-error" : undefined}
+                      required
+                      className={`w-full h-[52px] rounded-xl bg-surface-container-low px-gutter-md font-body text-body-sm text-on-surface focus:ring-4 focus:ring-warm-sand focus:outline-none ${
+                        emailError
+                          ? "border-[1.5px] border-terracotta-live focus:border-terracotta-live"
+                          : "border border-primary/25 focus:border-primary"
+                      }`}
+                    />
+                    <motion.span
+                      className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] bg-primary origin-left"
+                      initial={false}
+                      animate={{ scaleX: focusedField === "email" ? 1 : 0 }}
+                      transition={{
+                        duration: prefersReducedMotion
+                          ? MOTION_DURATIONS.reduced
+                          : MOTION_DURATIONS.fast,
+                        ease: MOTION_EASINGS.reveal,
+                      }}
+                      aria-hidden="true"
+                    />
+                  </motion.div>
+                  {emailError && (
+                    <motion.p
+                      id="email-error"
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: prefersReducedMotion
+                          ? MOTION_DURATIONS.reduced
+                          : MOTION_DURATIONS.fast,
+                      }}
+                      className="mt-gutter-sm flex items-center gap-gutter-xs font-meta text-meta-sm text-on-surface"
+                    >
                     <svg
                       className="shrink-0 text-terracotta-live"
                       width="16"
@@ -152,7 +268,7 @@ export function ContactFormPanel() {
                       <line x1="12" x2="12.01" y1="16" y2="16" />
                     </svg>
                     <span>{emailError}</span>
-                  </p>
+                  </motion.p>
                 )}
               </div>
 
@@ -209,8 +325,22 @@ export function ContactFormPanel() {
                     placeholder="Hi, I'm a college student in Pala and would love to know how to join the Campus Team…"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
+                    onFocus={() => setFocusedField("message")}
+                    onBlur={() => setFocusedField(null)}
                     required
                     className="w-full bg-transparent border-0 p-0 font-body text-body-sm text-on-surface resize-none focus:ring-0 focus:outline-none"
+                  />
+                  <motion.span
+                    className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] bg-primary origin-left"
+                    initial={false}
+                    animate={{ scaleX: focusedField === "message" ? 1 : 0 }}
+                    transition={{
+                      duration: prefersReducedMotion
+                        ? MOTION_DURATIONS.reduced
+                        : MOTION_DURATIONS.fast,
+                      ease: MOTION_EASINGS.reveal,
+                    }}
+                    aria-hidden="true"
                   />
                 </div>
                 <div className="mt-gutter-xs flex justify-end">
@@ -237,9 +367,25 @@ export function ContactFormPanel() {
                 </span>
               </p>
             </form>
-          </div>
+          </motion.div>
         ) : (
-          <div className="relative z-10 min-h-[560px] flex flex-col items-start justify-center">
+          <motion.div
+            key="contact-success"
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 12 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{
+              duration: prefersReducedMotion
+                ? MOTION_DURATIONS.reduced
+                : MOTION_DURATIONS.base,
+              ease: MOTION_EASINGS.reveal,
+            }}
+            className="relative z-10 min-h-[560px] flex flex-col items-start justify-center"
+          >
             <svg
               className="text-on-surface"
               width="28"
@@ -271,9 +417,10 @@ export function ContactFormPanel() {
             >
               Send another message
             </button>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }
