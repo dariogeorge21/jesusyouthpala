@@ -80,7 +80,7 @@ export function GatheringsSection() {
 
   return (
     <section id="gatherings" className="w-full editorial-bg">
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-top-space">
+      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
         {/* TOP HEADER ROW */}
         <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end border-t border-primary/30 pt-gutter-md">
           <div className="lg:col-span-7">
@@ -89,11 +89,11 @@ export function GatheringsSection() {
               label="GATHERINGS"
               className="font-label text-label-sm uppercase text-on-surface-muted"
             />
-            <MaskHeading className="mt-gutter-md font-display text-[36px] sm:text-display-md text-on-surface text-balance">
+            <MaskHeading className="mt-gutter-md font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface text-balance">
               Every week, <em className="italic">a place to belong.</em>
             </MaskHeading>
             <Reveal direction="up" delay={MOTION_STAGGER.default}>
-              <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted max-w-[460px] text-pretty">
+              <p className="mt-gutter-sm font-body text-[16px] md:text-body-sm leading-[1.6] text-on-surface-muted max-w-[460px] text-pretty">
                 See what&apos;s happening right now and the next three
                 gatherings ahead—without digging through a full week.
               </p>
@@ -108,7 +108,7 @@ export function GatheringsSection() {
             <button
               type="button"
               onClick={() => setCalendarOpen(true)}
-              className="inline-flex items-center gap-gutter-md bg-primary text-on-primary px-gutter-lg py-3.5 rounded-xs font-label text-label-md uppercase hover:bg-on-secondary transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-gutter-md bg-primary text-on-primary px-gutter-lg py-3 rounded-xs font-label text-label-md uppercase hover:bg-on-secondary transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <svg
                 width="16"
@@ -207,19 +207,20 @@ export function GatheringsSection() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-lg">
+              <div className="lg:col-span-5 flex flex-col sm:flex-row items-stretch sm:items-center lg:justify-end gap-3 sm:gap-gutter-lg">
                 <button
                   type="button"
                   onClick={() => setCalendarOpen(true)}
-                  className="inline-flex items-center gap-1.5 font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary cursor-pointer"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 font-label text-label-sm uppercase text-on-surface border border-primary/35 sm:border-0 sm:border-b sm:border-primary/40 rounded-xs sm:rounded-none px-4 sm:px-0 pb-0.5 hover:border-primary cursor-pointer"
                 >
                   <span>Gathering Details</span>
+                  <span className="sm:hidden" aria-hidden="true">↗</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCalendarOpen(true)}
                   aria-label="Open Praise & Worship Night details"
-                  className="shrink-0 w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-base leading-none hover:bg-on-secondary transition-colors cursor-pointer"
+                  className="hidden sm:flex shrink-0 w-11 h-11 rounded-full bg-primary text-on-primary items-center justify-center text-base leading-none hover:bg-on-secondary transition-colors cursor-pointer"
                 >
                   <span aria-hidden="true">↗</span>
                 </button>
@@ -260,7 +261,51 @@ export function GatheringsSection() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-primary/30 divide-y md:divide-y-0 md:divide-x divide-primary/30">
+          {/* Mobile stacked day list (< md): 1/3 day column, 2/3 entry column */}
+          <div className="md:hidden border-t border-b border-primary/30 divide-y divide-primary/30">
+            {UPCOMING_GATHERINGS.map((gathering, idx) => {
+              const isToday =
+                idx === 0 ||
+                gathering.dayOffsetLabel.toUpperCase().includes("TODAY");
+              return (
+                <button
+                  key={gathering.id}
+                  type="button"
+                  onClick={() => setCalendarOpen(true)}
+                  className={`w-full text-left py-4 px-2 grid grid-cols-12 gap-3 items-start active:bg-warm-sand/60 cursor-pointer ${
+                    isToday ? "bg-warm-sand/40" : ""
+                  }`}
+                >
+                  <div className="col-span-4 flex flex-col gap-1">
+                    <span className="font-label text-label-xs uppercase text-on-surface font-medium tabular-nums">
+                      {gathering.dayOffsetLabel}
+                    </span>
+                    <span className="font-label text-[11px] text-on-surface-muted tabular-nums">
+                      {gathering.timeLabel}
+                    </span>
+                  </div>
+                  <div className="col-span-8 flex flex-col gap-1.5 min-w-0">
+                    <h4 className="font-headline text-[22px] leading-[1.15] text-on-surface">
+                      {gathering.title}
+                    </h4>
+                    <span className="font-meta text-meta-sm text-on-surface-muted">
+                      {gathering.team}
+                    </span>
+                    <span className="font-body text-[14px] text-on-surface-muted">
+                      {gathering.location}
+                    </span>
+                    <span className="min-h-[44px] inline-flex items-center gap-1 font-label text-label-xs uppercase text-on-surface">
+                      <span>Details</span>
+                      <span aria-hidden="true">↗</span>
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop 3-column grid (md+) */}
+          <div className="hidden md:grid md:grid-cols-3 border-t border-b border-primary/30 divide-x divide-primary/30">
             {UPCOMING_GATHERINGS.map((gathering, idx) => {
               const isToday =
                 idx === 0 ||
