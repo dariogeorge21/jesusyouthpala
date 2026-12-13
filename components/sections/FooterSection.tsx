@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 import {
@@ -20,8 +21,10 @@ export function FooterSection() {
   const tiltRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
 
+  const pathname = usePathname();
   const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
   const { scrollTo } = useSmoothScroll();
+  const isHome = pathname === "/";
   const [lettersVisible, setLettersVisible] = useState(true);
   const [inView, setInView] = useState(false);
 
@@ -121,7 +124,7 @@ export function FooterSection() {
               ].map((link, idx, arr) => (
                 <li key={link.label} className="inline-flex items-center gap-gutter-sm">
                   <a
-                    href={link.href}
+                    href={isHome ? link.href : `/${link.href}`}
                     className="min-h-[44px] md:min-h-0 inline-flex items-center hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     {link.label}

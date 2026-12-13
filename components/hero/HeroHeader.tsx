@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
@@ -25,8 +26,10 @@ export function HeroHeader() {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
+  const pathname = usePathname();
   const { scrollTo } = useSmoothScroll();
   const { prefersReducedMotion } = useMotionPrefs();
+  const isHome = pathname === "/";
 
   useEffect(() => {
     const onScroll = () => {
@@ -104,11 +107,17 @@ export function HeroHeader() {
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
   ) => {
-    if (href.startsWith("#")) {
+    setMobileMenuOpen(false);
+    if (isHome && href.startsWith("#")) {
       e.preventDefault();
-      setMobileMenuOpen(false);
       scrollTo(href);
     }
+  };
+
+  const resolveHref = (href: string) => {
+    if (isHome) return href;
+    if (href === "#top") return "/";
+    return `/${href}`;
   };
 
   const igTransition = prefersReducedMotion
@@ -133,7 +142,7 @@ export function HeroHeader() {
           />
         </svg>
         <a
-          href="#top"
+          href={resolveHref("#top")}
           onClick={(e) => handleNavClick(e, "#top")}
           aria-label="Jesus Youth Pala Home"
           className="ig-corner-link absolute top-[6px] left-[6px] w-[44px] h-[44px] rounded-xl flex items-center justify-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -176,7 +185,7 @@ export function HeroHeader() {
           />
         </svg>
         <a
-          href="#top"
+          href={resolveHref("#top")}
           onClick={(e) => handleNavClick(e, "#top")}
           aria-label="Jesus Youth Pala Home"
           className="ig-corner-link absolute top-[10px] left-[10px] w-[52px] h-[52px] rounded-2xl flex items-center justify-center overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
@@ -310,7 +319,7 @@ export function HeroHeader() {
         }`}
       >
         <a
-          href="#top"
+          href={resolveHref("#top")}
           onClick={(e) => handleNavClick(e, "#top")}
           className="inline-flex items-center gap-gutter-sm shrink-0 min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs"
         >
@@ -322,12 +331,15 @@ export function HeroHeader() {
         <nav aria-label="Primary Navigation" className="hidden lg:block mx-auto">
           <ul className="flex items-center gap-6 xl:gap-10">
             {HERO_NAV_ITEMS.map((item) => {
-              const isActive = activeHref === item.href;
+              const isActive = isHome
+                ? activeHref === item.href
+                : pathname === "/calendar" && item.href === "#gatherings";
               return (
                 <li key={item.href} className="relative">
                   <a
-                    href={item.href}
+                    href={resolveHref(item.href)}
                     onClick={(e) => handleNavClick(e, item.href)}
+                    aria-current={isActive && !isHome ? "page" : undefined}
                     className="nav-anchor relative inline-flex items-baseline pb-1.5 font-label text-label-sm uppercase text-on-surface hover:text-on-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary whitespace-nowrap"
                   >
                     <span>
@@ -440,7 +452,7 @@ export function HeroHeader() {
                     }}
                   >
                     <a
-                      href={item.href}
+                      href={resolveHref(item.href)}
                       onClick={(e) => handleNavClick(e, item.href)}
                       className="min-h-[56px] py-3 flex items-baseline justify-between gap-4 font-display text-[32px] sm:text-[36px] leading-[1.15] text-on-surface active:text-on-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                     >

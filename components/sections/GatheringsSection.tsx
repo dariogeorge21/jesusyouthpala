@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { WeeklyScheduleModal } from "@/components/gatherings/WeeklyScheduleModal";
@@ -105,9 +106,8 @@ export function GatheringsSection() {
             delay={MOTION_STAGGER.default}
             className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-md pb-1"
           >
-            <button
-              type="button"
-              onClick={() => setCalendarOpen(true)}
+            <Link
+              href="/calendar"
               className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-gutter-md bg-primary text-on-primary px-gutter-lg py-3 rounded-xs font-label text-label-md uppercase hover:bg-on-secondary transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <svg
@@ -128,7 +128,7 @@ export function GatheringsSection() {
               </svg>
               <span>Gathering Calendar</span>
               <span aria-hidden="true">↗</span>
-            </button>
+            </Link>
           </Reveal>
         </header>
 
@@ -375,14 +375,13 @@ export function GatheringsSection() {
             Showing live &amp; next 3 upcoming gatherings · Monday–Sunday
             schedule available
           </span>
-          <button
-            type="button"
-            onClick={() => setCalendarOpen(true)}
+          <Link
+            href="/calendar"
             className="inline-flex items-center gap-gutter-xs font-label text-label-md uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary transition-colors cursor-pointer"
           >
             <span>Explore full Gathering Calendar</span>
             <span aria-hidden="true">→</span>
-          </button>
+          </Link>
         </div>
       </div>
 

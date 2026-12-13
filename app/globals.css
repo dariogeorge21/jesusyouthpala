@@ -592,6 +592,27 @@
   transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), filter 360ms ease-out;
 }
 
+/* ==========================================================================
+   /calendar — Weekly Schedule
+   ========================================================================== */
+.now-next-glass {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.52) 100%),
+    linear-gradient(110deg, rgba(237, 227, 216, 0.72) 0%, rgba(230, 224, 240, 0.55) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.70);
+  box-shadow:
+    0 20px 48px -16px rgba(111, 78, 55, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.sticky-controls {
+  background: rgba(247, 243, 238, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 .back-to-top-btn:hover .giant-arrow-svg {
   transform: rotate(-45deg);
   filter:
