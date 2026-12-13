@@ -14,7 +14,7 @@ import {
   type CalendarGathering,
   type GatheringRecurrence,
   WEEKLY_CALENDAR_DAYS,
-} from "@/lib/calendar-data";
+} from "@/app/calendar/calendar-data";
 
 type TypeFilter = "all" | GatheringRecurrence;
 
