@@ -145,7 +145,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Discerning the vision and pastoral direction of Jesus Youth Pala while supporting every ministry and local fellowship.",
     coordinatorInitials: "ZC",
     coordinatorName: "Coordinator Name",
-    href: "#contact",
+    href: "/teams/zonal-council",
     tintClass: "glass-tint-1",
   },
   {
@@ -156,7 +156,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Accompanying college and university students across Pala through weekly prayer fellowships, retreats, and mentoring.",
     coordinatorInitials: "CT",
     coordinatorName: "Coordinator Name",
-    href: "#contact",
+    href: "/teams/campus-team",
     tintClass: "glass-tint-2",
   },
   {
@@ -167,7 +167,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Rooting the movement in local parishes by nurturing prayer groups, supporting parish youth and building lasting communities of faith.",
     coordinatorInitials: "AJ",
     coordinatorName: "Coordinator Name",
-    href: "#contact",
+    href: "/teams/parish-team",
     tintClass: "glass-tint-4",
   },
   {
@@ -178,7 +178,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Walking alongside school-going teens with joyful camps, creative sessions, and grounded faith formation.",
     coordinatorInitials: "TT",
     coordinatorName: "Coordinator Name",
-    href: "#contact",
+    href: "/teams/teens-team",
     tintClass: "glass-tint-4",
   },
   {
@@ -189,7 +189,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Leading the community in praise, worship, and liturgical music at gatherings, retreats, and zonal nights.",
     coordinatorInitials: "MT",
     coordinatorName: "Coordinator Name",
-    href: "#contact",
+    href: "/teams/music-team",
     tintClass: "glass-tint-5",
   },
   {
@@ -200,7 +200,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Holding the zone, its events, and every submitted prayer intention in faithful adoration and intercession.",
     coordinatorInitials: "IT",
     coordinatorName: "Coordinator Name",
-    href: "#prayer-corner",
+    href: "/teams/intercession-team",
     tintClass: "glass-tint-1",
   },
   {
@@ -211,7 +211,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Preparing talks, catechesis, and discipleship tracks to help young people grow in Scripture and Church teaching.",
     coordinatorInitials: "FT",
     coordinatorName: "Coordinator Name",
-    href: "#contact",
+    href: "/teams/formation-team",
     tintClass: "glass-tint-2",
   },
   {
@@ -222,7 +222,7 @@ export const TEAMS_DATA: TeamItem[] = [
       "Organising outreach visits, mercy works, and missionary initiatives across villages and neighbouring regions.",
     coordinatorInitials: "MS",
     coordinatorName: "Coordinator Name",
-    href: "#activities",
+    href: "/teams/mission-team",
     tintClass: "glass-tint-5",
   },
 ];

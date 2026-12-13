@@ -333,7 +333,8 @@ export function HeroHeader() {
             {HERO_NAV_ITEMS.map((item) => {
               const isActive = isHome
                 ? activeHref === item.href
-                : pathname === "/calendar" && item.href === "#gatherings";
+                : (pathname === "/calendar" && item.href === "#gatherings") ||
+                  (pathname.startsWith("/teams") && item.href === "#ministries");
               return (
                 <li key={item.href} className="relative">
                   <a

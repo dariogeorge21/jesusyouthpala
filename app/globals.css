@@ -613,6 +613,90 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* ==========================================================================
+   /teams/[slug] — Dedicated Team Page
+   ========================================================================== */
+.sculpted-team-num {
+  font-family: var(--font-display);
+  line-height: 0.85;
+  letter-spacing: -4px;
+  font-weight: 400;
+  background: linear-gradient(180deg, #FFFFFF 12%, #F7F3EE 65%, #E5E4E2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(111, 78, 55, 0.22);
+  filter: drop-shadow(0 8px 18px rgba(111, 78, 55, 0.14));
+}
+
+.sculpted-team-num-sm {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 0.85;
+  letter-spacing: -2px;
+  font-weight: 400;
+  background: linear-gradient(180deg, #FFFFFF 15%, #F7F3EE 70%, #E5E4E2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(111, 78, 55, 0.25);
+  filter: drop-shadow(0 4px 10px rgba(111, 78, 55, 0.12));
+}
+
+.college-glass {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.48) 100%),
+    linear-gradient(140deg, rgba(229, 228, 226, 0.55) 0%, rgba(230, 224, 240, 0.55) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 28px 64px -18px rgba(111, 78, 55, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.sticky-subnav {
+  background: rgba(247, 243, 238, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.recent-photo-muted {
+  filter: sepia(0.18) saturate(0.76) contrast(0.93) brightness(1.02);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 420ms ease-out;
+}
+
+.activity-card:hover .recent-photo-muted {
+  transform: scale(1.03);
+  filter: sepia(0.05) saturate(1.0) contrast(0.98) brightness(1.02);
+}
+
+.zebra-sweep-cell {
+  position: relative;
+  overflow: hidden;
+}
+
+.zebra-sweep-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    20deg,
+    rgba(111, 78, 55, 0.09) 0px,
+    rgba(111, 78, 55, 0.09) 1px,
+    transparent 1px,
+    transparent 11px
+  );
+  opacity: 0;
+  transform: translateX(-12px);
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.zebra-sweep-cell:hover .zebra-sweep-overlay {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 .back-to-top-btn:hover .giant-arrow-svg {
   transform: rotate(-45deg);
   filter:
