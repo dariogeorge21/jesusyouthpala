@@ -1,3 +1,14 @@
+export interface TeamItem {
+  num: string;
+  name: string;
+  category: string;
+  description: string;
+  coordinatorInitials: string;
+  coordinatorName: string;
+  href: string;
+  tintClass: string;
+}
+
 export interface TeamFactItem {
   value: string;
   label: string;
@@ -72,6 +83,10 @@ export interface TeamPageData {
   nameEmphasis: string;
   fullName: string;
   tagline: string;
+  /** Concise summary shown on the landing page team card; falls back to tagline */
+  cardDescription?: string;
+  /** Glass card tint class used on the landing page team card */
+  tintClass?: string;
   joinCtaLabel: string;
   secondaryCtaLabel: string;
   heroImageSrc: string;

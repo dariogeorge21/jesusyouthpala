@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { MapPinIcon, PhoneIcon } from "@/components/ui/Icons";
-import type { TeamPageData } from "./types";
+import type { TeamPageData } from "@/data/teams/types";
 
 function RepeatIcon({ className = "" }: { className?: string }) {
   return (

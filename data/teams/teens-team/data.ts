@@ -1,4 +1,4 @@
-import type { TeamPageData } from "@/components/team/types";
+﻿import type { TeamPageData } from "../types";
 
 export const TEAM_DATA: TeamPageData = {
   slug: "teens-team",

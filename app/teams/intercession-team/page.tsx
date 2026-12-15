@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { HeroHeader } from "@/components/hero/HeroHeader";
 import { FooterSection } from "@/components/sections/FooterSection";
 import { TeamPageView } from "@/components/team/TeamPageView";
-import { TEAM_DATA } from "./data";
+import { TEAM_DATA } from "@/data/teams/intercession-team/data";
 
 export const metadata: Metadata = {
   title: `${TEAM_DATA.fullName} — Jesus Youth Pala`,

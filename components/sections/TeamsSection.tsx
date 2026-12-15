@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { SectionIndex } from "@/components/motion/SectionIndex";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
-import { TEAMS_DATA } from "@/lib/landing-data";
+import { TEAMS_DATA } from "@/data/teams/data";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 gsap.registerPlugin(ScrollTrigger);
