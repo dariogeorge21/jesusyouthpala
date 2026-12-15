@@ -1,4 +1,4 @@
-import { WEEKLY_SCHEDULE } from "@/lib/landing-data";
+import { WEEKLY_SCHEDULE } from "@/data/gatherings/data";
 
 interface WeeklyScheduleModalProps {
   open: boolean;
@@ -60,24 +60,30 @@ export function WeeklyScheduleModal({
                 </p>
               </div>
               <div className="sm:col-span-9 flex flex-col gap-3">
-                {day.gatherings.map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-card bg-white/60 border border-primary/15 px-4 py-3 flex flex-wrap items-center justify-between gap-2"
-                  >
-                    <div>
-                      <p className="font-body text-body-sm font-medium text-on-surface">
-                        {item.title}
-                      </p>
-                      <p className="font-meta text-meta-sm text-on-surface-muted">
-                        {item.team} · {item.location}
-                      </p>
+                {day.gatherings.length === 0 ? (
+                  <p className="font-body text-body-xs italic text-on-surface-muted py-2">
+                    No scheduled gatherings
+                  </p>
+                ) : (
+                  day.gatherings.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-card bg-white/60 border border-primary/15 px-4 py-3 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div>
+                        <p className="font-body text-body-sm font-medium text-on-surface">
+                          {item.title}
+                        </p>
+                        <p className="font-meta text-meta-sm text-on-surface-muted">
+                          {item.team} · {item.location}
+                        </p>
+                      </div>
+                      <span className="font-label text-label-xs uppercase text-on-surface tabular-nums">
+                        {item.time}
+                      </span>
                     </div>
-                    <span className="font-label text-label-xs uppercase text-on-surface tabular-nums">
-                      {item.time}
-                    </span>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           ))}

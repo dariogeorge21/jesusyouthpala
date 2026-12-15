@@ -1,36 +1,9 @@
-export type GatheringRecurrence = "weekly" | "special";
-
-export interface CalendarGathering {
-  id: string;
-  title: string;
-  team: string;
-  type: GatheringRecurrence;
-  startTimeLabel: string;
-  endTimeLabel: string;
-  /** HHMMSS 24-hour format for .ics export */
-  icsStart: string;
-  /** HHMMSS 24-hour format for .ics export */
-  icsEnd: string;
-  recurrenceLabel?: string;
-  specialNote?: string;
-  venue: string;
-  directionsQuery: string;
-  contactName: string;
-  contactPhoneDisplay: string;
-  contactPhoneHref: string;
-  isNext?: boolean;
-  cancelledNote?: string;
-}
-
-export interface CalendarDayTemplate {
-  id: string;
-  dayName: string;
-  shortName: string;
-  /** Offset from Monday of the week (0 = Mon, 6 = Sun) */
-  dayOffset: number;
-  isDefaultToday?: boolean;
-  gatherings: CalendarGathering[];
-}
+import type {
+  CalendarDayTemplate,
+  FeaturedGathering,
+  GatheringItem,
+  WeeklyScheduleDay,
+} from "./types";
 
 export const CALENDAR_TEAM_FILTERS = [
   "Intercession Team",
@@ -248,6 +221,120 @@ export const WEEKLY_CALENDAR_DAYS: CalendarDayTemplate[] = [
     ],
   },
 ];
+
+function formatTimeRange(startLabel: string, endLabel: string): string {
+  const cleanEnd = endLabel.replace(/^until\s+/i, "").trim();
+  const startMatch = startLabel.match(/^(.+?)\s+(AM|PM)$/i);
+  const endMatch = cleanEnd.match(/^(.+?)\s+(AM|PM)$/i);
+  if (
+    startMatch &&
+    endMatch &&
+    startMatch[2].toUpperCase() === endMatch[2].toUpperCase()
+  ) {
+    return `${startMatch[1]} – ${endMatch[1]} ${endMatch[2].toUpperCase()}`;
+  }
+  return `${startLabel} – ${cleanEnd}`;
+}
+
+function parseIcsMinutes(hhmmss: string): number {
+  const hours = Number.parseInt(hhmmss.slice(0, 2), 10) || 0;
+  const minutes = Number.parseInt(hhmmss.slice(2, 4), 10) || 0;
+  return hours * 60 + minutes;
+}
+
+function formatOffsetLabel(index: number, deltaDays: number): string {
+  const num = String(index + 1).padStart(2, "0");
+  if (deltaDays === 0) return `${num} · TODAY`;
+  if (deltaDays === 1) return `${num} · TOMORROW`;
+  return `${num} · IN ${deltaDays} DAYS`;
+}
+
+/**
+ * Derived featured gathering for the landing page ("Happening Now / Up Next"),
+ * sourced from the gathering marked `isNext: true` in WEEKLY_CALENDAR_DAYS.
+ */
+export const FEATURED_GATHERING: FeaturedGathering = (() => {
+  for (const day of WEEKLY_CALENDAR_DAYS) {
+    const found = day.gatherings.find((g) => g.isNext && !g.cancelledNote);
+    if (found) {
+      return {
+        id: found.id,
+        title: found.title,
+        team: found.team,
+        dayName: day.dayName,
+        timeRangeLabel: formatTimeRange(found.startTimeLabel, found.endTimeLabel),
+        venue: found.venue,
+        startMinutes: parseIcsMinutes(found.icsStart),
+        endMinutes: parseIcsMinutes(found.icsEnd),
+      };
+    }
+  }
+  const fallbackDay =
+    WEEKLY_CALENDAR_DAYS.find((d) => d.gatherings.length > 0) ??
+    WEEKLY_CALENDAR_DAYS[0];
+  const fallback = fallbackDay.gatherings[0];
+  return {
+    id: fallback.id,
+    title: fallback.title,
+    team: fallback.team,
+    dayName: fallbackDay.dayName,
+    timeRangeLabel: formatTimeRange(fallback.startTimeLabel, fallback.endTimeLabel),
+    venue: fallback.venue,
+    startMinutes: parseIcsMinutes(fallback.icsStart),
+    endMinutes: parseIcsMinutes(fallback.icsEnd),
+  };
+})();
+
+/**
+ * Derived next 3 chronological weekly gatherings for the landing page,
+ * starting from the day after the featured gathering.
+ */
+export const UPCOMING_GATHERINGS: GatheringItem[] = (() => {
+  const anchorDayIndex = WEEKLY_CALENDAR_DAYS.findIndex((d) =>
+    d.gatherings.some((g) => g.id === FEATURED_GATHERING.id)
+  );
+  const startIdx = anchorDayIndex >= 0 ? anchorDayIndex : 0;
+  const items: GatheringItem[] = [];
+
+  for (let offset = 1; offset <= 7 && items.length < 3; offset++) {
+    const day = WEEKLY_CALENDAR_DAYS[(startIdx + offset) % 7];
+    for (const g of day.gatherings) {
+      if (g.cancelledNote || g.type !== "weekly") continue;
+      items.push({
+        id: g.id,
+        dayOffsetLabel: formatOffsetLabel(items.length, offset),
+        timeLabel: `${day.shortName} · ${g.startTimeLabel}`,
+        title: g.title,
+        team: g.team,
+        location: g.venue,
+        href: "#gatherings",
+      });
+      if (items.length >= 3) break;
+    }
+  }
+
+  return items;
+})();
+
+/**
+ * Derived Monday–Sunday schedule for WeeklyScheduleModal,
+ * staying automatically in sync with WEEKLY_CALENDAR_DAYS.
+ */
+export const WEEKLY_SCHEDULE: WeeklyScheduleDay[] = WEEKLY_CALENDAR_DAYS.map(
+  (day) => ({
+    day: day.dayName,
+    shortDay: day.shortName,
+    gatherings: day.gatherings
+      .filter((g) => !g.cancelledNote)
+      .map((g) => ({
+        id: g.id,
+        time: formatTimeRange(g.startTimeLabel, g.endTimeLabel),
+        title: g.title,
+        team: g.team,
+        location: g.venue,
+      })),
+  })
+);
 
 const MONTHS_LONG = [
   "January",

@@ -11,10 +11,12 @@ import {
   formatDayMonthLong,
   formatIcsDay,
   formatWeekRangeLabel,
-  type CalendarGathering,
-  type GatheringRecurrence,
   WEEKLY_CALENDAR_DAYS,
-} from "@/app/calendar/calendar-data";
+} from "@/data/gatherings/data";
+import type {
+  CalendarGathering,
+  GatheringRecurrence,
+} from "@/data/gatherings/types";
 
 type TypeFilter = "all" | GatheringRecurrence;
 

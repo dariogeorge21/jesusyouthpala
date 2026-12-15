@@ -8,7 +8,10 @@ import { MaskHeading } from "@/components/motion/MaskHeading";
 import { Reveal, RevealStaggerItem } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
 import { ClockIcon, MapPinIcon, UsersIcon } from "@/components/ui/Icons";
-import { UPCOMING_GATHERINGS } from "@/lib/landing-data";
+import {
+  FEATURED_GATHERING,
+  UPCOMING_GATHERINGS,
+} from "@/data/gatherings/data";
 import {
   MOTION_DURATIONS,
   MOTION_EASINGS,
@@ -23,9 +26,8 @@ function computeLiveProgress(): {
 } {
   const now = new Date();
   const minutes = now.getHours() * 60 + now.getMinutes();
-  // Praise & Worship Night window: 19:00 (1140) to 21:00 (1260)
-  const startMin = 19 * 60;
-  const endMin = 21 * 60;
+  const startMin = FEATURED_GATHERING.startMinutes;
+  const endMin = FEATURED_GATHERING.endMinutes;
 
   if (minutes >= startMin && minutes < endMin) {
     const elapsed = minutes - startMin;
@@ -35,7 +37,7 @@ function computeLiveProgress(): {
     return {
       status: "HAPPENING NOW",
       ratio: Math.min(1, Math.max(0.08, elapsed / (endMin - startMin))),
-      timeNote: `Friday · Ends in ${h > 0 ? `${h}h ` : ""}${m}m`,
+      timeNote: `${FEATURED_GATHERING.dayName} · Ends in ${h > 0 ? `${h}h ` : ""}${m}m`,
     };
   }
 
@@ -46,14 +48,14 @@ function computeLiveProgress(): {
     return {
       status: "UP NEXT",
       ratio: 0.15,
-      timeNote: `Friday · Starts in ${h > 0 ? `${h}h ` : ""}${m}m`,
+      timeNote: `${FEATURED_GATHERING.dayName} · Starts in ${h > 0 ? `${h}h ` : ""}${m}m`,
     };
   }
 
   return {
     status: "HAPPENING NOW",
     ratio: 0.25,
-    timeNote: "Friday · Ends in 1h 30m",
+    timeNote: `${FEATURED_GATHERING.dayName} · Ends in 1h 30m`,
   };
 }
 
@@ -62,7 +64,7 @@ export function GatheringsSection() {
   const [liveState, setLiveState] = useState(() => ({
     status: "HAPPENING NOW" as "HAPPENING NOW" | "UP NEXT" | "NEXT GATHERING",
     ratio: 0.25,
-    timeNote: "Friday · Ends in 1h 30m",
+    timeNote: `${FEATURED_GATHERING.dayName} · Ends in 1h 30m`,
   }));
   const { prefersReducedMotion } = useMotionPrefs();
 
@@ -135,7 +137,7 @@ export function GatheringsSection() {
         {/* 1. CURRENTLY HAPPENING (Featured Frosted Glass Card) */}
         <Reveal direction="up" delay={MOTION_STAGGER.default}>
           <article
-            aria-label="Happening Now: Praise & Worship Night"
+            aria-label={`Happening Now: ${FEATURED_GATHERING.title}`}
             className="featured-glass relative mt-gutter-xl w-full rounded-deck p-6 sm:p-8 flex flex-col gap-gutter-lg overflow-hidden"
           >
             <svg
@@ -181,12 +183,12 @@ export function GatheringsSection() {
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end">
               <div className="lg:col-span-7">
                 <h3 className="font-display text-[32px] sm:text-display-md text-on-surface">
-                  Praise &amp; Worship Night
+                  {FEATURED_GATHERING.title}
                 </h3>
                 <div className="mt-gutter-md flex flex-wrap items-center gap-gutter-md font-meta text-meta-md text-on-surface-muted">
                   <span className="inline-flex items-center gap-gutter-xs">
                     <UsersIcon />
-                    <span>Music Team</span>
+                    <span>{FEATURED_GATHERING.team}</span>
                   </span>
                   <span
                     className="hidden sm:inline-block h-3.5 w-[1px] bg-primary/30"
@@ -194,7 +196,7 @@ export function GatheringsSection() {
                   />
                   <span className="inline-flex items-center gap-gutter-xs tabular-nums">
                     <ClockIcon />
-                    <span>7:00 – 9:00 PM</span>
+                    <span>{FEATURED_GATHERING.timeRangeLabel}</span>
                   </span>
                   <span
                     className="hidden sm:inline-block h-3.5 w-[1px] bg-primary/30"
@@ -202,7 +204,7 @@ export function GatheringsSection() {
                   />
                   <span className="inline-flex items-center gap-gutter-xs">
                     <MapPinIcon />
-                    <span>Parish Hall, Pala</span>
+                    <span>{FEATURED_GATHERING.venue}</span>
                   </span>
                 </div>
               </div>
@@ -219,7 +221,7 @@ export function GatheringsSection() {
                 <button
                   type="button"
                   onClick={() => setCalendarOpen(true)}
-                  aria-label="Open Praise & Worship Night details"
+                  aria-label={`Open ${FEATURED_GATHERING.title} details`}
                   className="hidden sm:flex shrink-0 w-11 h-11 rounded-full bg-primary text-on-primary items-center justify-center text-base leading-none hover:bg-on-secondary transition-colors cursor-pointer"
                 >
                   <span aria-hidden="true">↗</span>
