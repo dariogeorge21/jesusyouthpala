@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CHURCH_PRAYERS, type ChurchPrayer } from "@/lib/landing-data";
+import { CHURCH_PRAYERS } from "@/data/prayer/data";
+import type { ChurchPrayer } from "@/data/prayer/types";
 
 export function ChurchPrayersStrip() {
   const [activePrayer, setActivePrayer] = useState<ChurchPrayer | null>(null);

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 import { InstagramIcon } from "@/components/ui/Icons";
-import { HERO_NAV_ITEMS } from "@/lib/landing-data";
+import { HERO_NAV_ITEMS } from "@/data/navigation/data";
 import {
   MOTION_DURATIONS,
   MOTION_EASINGS,

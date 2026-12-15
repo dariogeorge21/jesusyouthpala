@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
-import { RECENT_EVENTS, UPCOMING_EVENTS } from "@/lib/landing-data";
+import { RECENT_EVENTS, UPCOMING_EVENTS } from "@/data/events/data";
 import {
   MOTION_DISTANCES,
   MOTION_DURATIONS,

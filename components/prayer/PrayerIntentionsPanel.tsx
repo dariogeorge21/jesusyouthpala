@@ -8,10 +8,8 @@ import {
   SendIcon,
   ShieldCheckIcon,
 } from "@/components/ui/Icons";
-import {
-  INITIAL_INTENTIONS,
-  type PrayerIntention,
-} from "@/lib/landing-data";
+import { INITIAL_INTENTIONS } from "@/data/prayer/data";
+import type { PrayerIntention } from "@/data/prayer/types";
 import { MOTION_DURATIONS, MOTION_STAGGER } from "@/lib/motion/tokens";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
