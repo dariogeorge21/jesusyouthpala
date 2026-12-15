@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
-import { SPIRITUAL_PILLARS } from "@/lib/landing-data";
+import { SPIRITUAL_PILLARS } from "@/data/pillars/data";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 gsap.registerPlugin(ScrollTrigger);

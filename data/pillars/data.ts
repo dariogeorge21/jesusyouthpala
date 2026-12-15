@@ -1,32 +1,55 @@
-export interface PillarPractice {
-  num: string;
-  title: string;
-  description: string;
-}
+import type { BeginJourneyCard, PillarChapter, PillarItem } from "./types";
 
-export interface PillarExperienceLink {
-  label: string;
-  href: string;
-}
-
-export interface PillarChapter {
-  id: string;
-  num: string;
-  tag: string;
-  title: string;
-  essence: string;
-  tintClass: string;
-  washClass: string;
-  imageSide: "left" | "right";
-  imageSrc: string;
-  imageAlt: string;
-  quote: string;
-  citation: string;
-  meaning: string;
-  practices: PillarPractice[];
-  startToday: string;
-  experienceLinks: PillarExperienceLink[];
-}
+export const SPIRITUAL_PILLARS: PillarItem[] = [
+  {
+    num: "01",
+    tag: "ENCOUNTER",
+    title: "Prayer",
+    href: "#prayer-corner",
+    gradientClass: "pillar-grad-1",
+    description: "Daily personal prayer, adoration, and intercession anchoring every gathering.",
+  },
+  {
+    num: "02",
+    tag: "SCRIPTURE",
+    title: "Word of God",
+    href: "#about",
+    gradientClass: "pillar-grad-2",
+    description: "Reading, meditating on, and sharing Sacred Scripture in everyday youth life.",
+  },
+  {
+    num: "03",
+    tag: "GRACE",
+    title: "Sacraments",
+    href: "#about",
+    gradientClass: "pillar-grad-3",
+    description: "Drawing strength from the Holy Eucharist and regular Reconciliation.",
+  },
+  {
+    num: "04",
+    tag: "COMMUNITY",
+    title: "Fellowship",
+    href: "#gatherings",
+    gradientClass: "pillar-grad-4",
+    description: "Walking together in authentic Christian friendship and mutual encouragement.",
+  },
+  {
+    num: "05",
+    tag: "MISSION",
+    title: "Evangelisation",
+    href: "#ministries",
+    gradientClass: "pillar-grad-5",
+    description: "Witnessing to the joy of Christ across campuses, parishes, and workplaces.",
+  },
+  {
+    num: "06",
+    tag: "SERVICE",
+    title: "Option for the Poor",
+    href: "#activities",
+    gradientClass: "pillar-grad-6",
+    description: "Reaching out with compassion to those on the margins through concrete service.",
+  },
+];
 
 export const PILLAR_CHAPTERS: PillarChapter[] = [
   {
@@ -271,7 +294,7 @@ export const ORBIT_NODE_POSITIONS = [
   "left-[43px] top-[118px]",
 ] as const;
 
-export const BEGIN_JOURNEY_CARDS = [
+export const BEGIN_JOURNEY_CARDS: readonly BeginJourneyCard[] = [
   {
     num: "01",
     title: "Come to a gathering",
@@ -293,4 +316,4 @@ export const BEGIN_JOURNEY_CARDS = [
     cta: "GET IN TOUCH",
     href: "/#contact",
   },
-] as const;
+];

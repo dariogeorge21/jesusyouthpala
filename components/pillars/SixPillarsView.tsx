@@ -8,7 +8,7 @@ import {
   BEGIN_JOURNEY_CARDS,
   ORBIT_NODE_POSITIONS,
   PILLAR_CHAPTERS,
-} from "./pillars-data";
+} from "@/data/pillars/data";
 
 export function SixPillarsView() {
   const [expandedId, setExpandedId] = useState<string>("prayer");

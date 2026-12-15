@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Reveal, RevealStaggerItem } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
 import { PillarsScrollStack } from "@/components/sections/PillarsScrollStack";
-import { SPIRITUAL_PILLARS } from "@/lib/landing-data";
+import { SPIRITUAL_PILLARS } from "@/data/pillars/data";
 import {
   MOTION_DURATIONS,
   MOTION_STAGGER,
