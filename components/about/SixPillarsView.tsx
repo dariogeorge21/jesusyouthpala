@@ -567,14 +567,18 @@ export function SixPillarsView() {
                 role="button"
                 tabIndex={0}
                 aria-expanded={isExpanded}
-                onClick={() => setExpandedId(pillar.id)}
+                onClick={() => setExpandedId(isExpanded ? "" : pillar.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    setExpandedId(pillar.id);
+                    setExpandedId(isExpanded ? "" : pillar.id);
                   }
                 }}
-                className={`relative rounded-[20px] ${pillar.tintClass} border border-primary/15 p-6 transition-all cursor-pointer`}
+                className={`relative rounded-[20px] ${pillar.tintClass} border ${
+                  isExpanded
+                    ? "border-primary/35 shadow-[0_12px_28px_-10px_rgba(111,78,55,0.16)]"
+                    : "border-primary/15"
+                } p-6 transition-[border-color,box-shadow,transform] duration-300 ease-out cursor-pointer`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-baseline gap-3">
@@ -585,31 +589,41 @@ export function SixPillarsView() {
                       {pillar.title}
                     </span>
                   </div>
-                  <span className="w-9 h-9 rounded-full border border-primary/35 flex items-center justify-center font-body text-body-md text-on-surface shrink-0">
+                  <span
+                    className={`w-9 h-9 rounded-full border border-primary/35 flex items-center justify-center font-body text-body-md text-on-surface shrink-0 transition-transform duration-300 ease-out ${
+                      isExpanded ? "rotate-180 bg-primary/5" : "rotate-0"
+                    }`}
+                  >
                     {isExpanded ? "−" : "+"}
                   </span>
                 </div>
 
-                {isExpanded && (
-                  <div className="mt-4 pt-4 border-t border-primary/15">
-                    <span className="font-label text-label-xs uppercase text-on-surface-muted block">
-                      {pillar.tag}
-                    </span>
-                    <p className="mt-2 font-body text-body-sm text-on-surface text-pretty">
-                      {pillar.essence}
-                    </p>
-                    <a
-                      href={`#${pillar.id}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleAnchorClick(e, `#${pillar.id}`);
-                      }}
-                      className="mt-4 inline-flex items-center gap-3 font-label text-label-sm uppercase text-on-surface"
-                    >
-                      <span>READ THE CHAPTER ↓</span>
-                    </a>
+                <div
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="mt-4 pt-4 border-t border-primary/15">
+                      <span className="font-label text-label-xs uppercase text-on-surface-muted block">
+                        {pillar.tag}
+                      </span>
+                      <p className="mt-2 font-body text-body-sm text-on-surface text-pretty">
+                        {pillar.essence}
+                      </p>
+                      <a
+                        href={`#${pillar.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAnchorClick(e, `#${pillar.id}`);
+                        }}
+                        className="mt-4 inline-flex items-center gap-3 font-label text-label-sm uppercase text-on-surface"
+                      >
+                        <span>READ THE CHAPTER ↓</span>
+                      </a>
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -639,7 +653,7 @@ export function SixPillarsView() {
                     setExpandedId(pillar.id);
                   }
                 }}
-                className={`accordion-panel ${isExpanded ? "is-expanded" : ""} ${pillar.tintClass} ${isExpanded ? "p-gutter-xl" : "p-gutter-lg"} flex flex-col justify-between focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
+                className={`accordion-panel ${isExpanded ? "is-expanded shadow-[0_18px_40px_-14px_rgba(111,78,55,0.2)]" : ""} ${pillar.tintClass} ${isExpanded ? "p-gutter-xl" : "p-gutter-lg"} flex flex-col justify-between transition-[flex-grow,padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
               >
                 <svg
                   className="pointer-events-none absolute inset-0 w-full h-full opacity-25"
@@ -1028,21 +1042,6 @@ export function SixPillarsView() {
               </div>
             </Link>
           ))}
-        </div>
-
-        {/* Quiet guide download line */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-gutter-md">
-          <span className="font-body text-body-sm text-on-surface-muted">
-            Use these pillars in your group
-          </span>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="min-h-[44px] inline-flex items-center gap-gutter-sm font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary transition-colors cursor-pointer"
-          >
-            <span>DOWNLOAD THE SIX PILLARS GUIDE (PDF)</span>
-            <span aria-hidden="true">↗</span>
-          </button>
         </div>
       </section>
     </main>
