@@ -86,9 +86,8 @@ export const PILLAR_CHAPTERS: PillarChapter[] = [
     ],
     startToday: "Set aside fifteen quiet minutes with Jesus.",
     experienceLinks: [
-      { label: "Prayer Corner", href: "/#prayer-corner" },
-      { label: "Intercession Team", href: "/teams/intercession-team" },
-      { label: "Weekly gatherings", href: "/calendar" },
+      { label: "Gatherings", href: "/gatherings" },
+      { label: "Materials", href: "/material" },
     ],
   },
   {
@@ -125,8 +124,8 @@ export const PILLAR_CHAPTERS: PillarChapter[] = [
     ],
     startToday: "Read one chapter of a Gospel each day this week.",
     experienceLinks: [
-      { label: "Formation Team", href: "/teams/formation-team" },
-      { label: "Materials", href: "/#explore" },
+      { label: "Gatherings", href: "/gatherings" },
+      { label: "Materials", href: "/material" },
     ],
   },
   {
@@ -163,8 +162,7 @@ export const PILLAR_CHAPTERS: PillarChapter[] = [
     ],
     startToday: "Join a weekday Mass this week.",
     experienceLinks: [
-      { label: "Parish Team", href: "/teams/parish-team" },
-      { label: "Gatherings", href: "/calendar" },
+      { label: "Materials", href: "/material" },
     ],
   },
   {
@@ -201,9 +199,7 @@ export const PILLAR_CHAPTERS: PillarChapter[] = [
     ],
     startToday: "Come to one gathering this week, and bring a friend.",
     experienceLinks: [
-      { label: "Weekly gatherings", href: "/calendar" },
-      { label: "Campus Team", href: "/teams/campus-team" },
-      { label: "Teens Team", href: "/teams/teens-team" },
+      { label: "Gatherings", href: "/gatherings" },
     ],
   },
   {
@@ -240,9 +236,8 @@ export const PILLAR_CHAPTERS: PillarChapter[] = [
     ],
     startToday: "Share what God is doing in your life with one friend.",
     experienceLinks: [
-      { label: "Mission Team", href: "/teams/mission-team" },
       { label: "Music Team", href: "/teams/music-team" },
-      { label: "Campus Team", href: "/teams/campus-team" },
+      { label: "Gatherings", href: "/gatherings" },
     ],
   },
   {
@@ -279,8 +274,8 @@ export const PILLAR_CHAPTERS: PillarChapter[] = [
     ],
     startToday: "Give one hour this month to someone in need.",
     experienceLinks: [
+      { label: "Donate", href: "/donate" },
       { label: "Mission Team", href: "/teams/mission-team" },
-      { label: "Activities", href: "/#activities" },
     ],
   },
 ];
