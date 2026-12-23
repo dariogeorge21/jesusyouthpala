@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HeroHeader } from "@/components/hero/HeroHeader";
-import { SixPillarsView } from "@/components/pillars/SixPillarsView";
+import { SixPillarsView } from "@/components/about/SixPillarsView";
 import { FooterSection } from "@/components/sections/FooterSection";
 
 export const metadata: Metadata = {
