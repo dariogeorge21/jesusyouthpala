@@ -16,6 +16,8 @@ export function TeamsSection() {
   const stageRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const desktopProgressRef = useRef<HTMLDivElement>(null);
+  const mobileProgressRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<ScrollTrigger | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -37,6 +39,13 @@ export function TeamsSection() {
       card.style.zIndex = String(30 - Math.abs(offset));
       card.style.pointerEvents = offset === 0 ? "auto" : "none";
     });
+    const ratio = ((activeIndex + 1) / TEAMS_DATA.length).toFixed(4);
+    if (desktopProgressRef.current) {
+      desktopProgressRef.current.style.transform = `scaleX(${ratio})`;
+    }
+    if (mobileProgressRef.current) {
+      mobileProgressRef.current.style.transform = `scaleX(${ratio})`;
+    }
   }, [prefersReducedMotion, activeIndex]);
 
   useEffect(() => {
@@ -50,6 +59,16 @@ export function TeamsSection() {
         const continuousIdx = clamped * (total - 1);
         const nearestIdx = Math.min(total - 1, Math.round(continuousIdx));
         setActiveIndex((prev) => (prev === nearestIdx ? prev : nearestIdx));
+
+        // Continuous scroll-scrubbed progress bar (starts at 1/total for 01, reaches 1 at final card)
+        const baseStep = 1 / total;
+        const barScaleX = (baseStep + clamped * (1 - baseStep)).toFixed(4);
+        if (desktopProgressRef.current) {
+          desktopProgressRef.current.style.transform = `scaleX(${barScaleX})`;
+        }
+        if (mobileProgressRef.current) {
+          mobileProgressRef.current.style.transform = `scaleX(${barScaleX})`;
+        }
 
         if (ribbonRef.current) {
           const rotDeg = (clamped - 0.5) * 10; // max +/-5deg (10deg sweep)
@@ -129,7 +148,7 @@ export function TeamsSection() {
   };
 
   const activeTeam = TEAMS_DATA[activeIndex];
-  const progressPct = ((activeIndex + 1) / TEAMS_DATA.length) * 100;
+  const initialScaleX = 1 / TEAMS_DATA.length;
 
   return (
     <section
@@ -296,8 +315,9 @@ export function TeamsSection() {
               <div className="lg:hidden mt-3 flex items-center gap-3">
                 <div className="flex-1 h-[2px] bg-primary/20 overflow-hidden rounded-full">
                   <div
-                    className="h-full bg-primary transition-transform duration-200 origin-left"
-                    style={{ transform: `scaleX(${progressPct / 100})` }}
+                    ref={mobileProgressRef}
+                    className="h-full bg-primary origin-left will-change-transform"
+                    style={{ transform: `scaleX(${initialScaleX})` }}
                   />
                 </div>
                 <span className="font-label text-[11px] uppercase text-on-surface-muted whitespace-nowrap">
@@ -313,8 +333,9 @@ export function TeamsSection() {
               </span>
               <div className="flex-1 h-[1.5px] bg-primary/20 overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-transform duration-200 origin-left"
-                  style={{ transform: `scaleX(${progressPct / 100})` }}
+                  ref={desktopProgressRef}
+                  className="h-full bg-primary origin-left will-change-transform"
+                  style={{ transform: `scaleX(${initialScaleX})` }}
                 />
               </div>
               <div className="flex items-center gap-1.5">
