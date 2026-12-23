@@ -311,34 +311,34 @@ export function SixPillarsView() {
           </div>
         </div>
 
-        {/* FACT STRIP below, full width, between hairlines, 4 columns */}
-        <div className="mt-12 lg:mt-14 border-t border-b border-primary/30 py-8 lg:py-gutter-xl grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-primary/25">
-          <div className="pb-6 sm:pb-0 sm:pr-gutter-xl">
-            <div className="font-display text-[36px] lg:text-[44px] leading-[1.05] text-on-surface">
+        {/* FACT STRIP below, full width, between hairlines, responsive 1 -> 2 -> 4 columns */}
+        <div className="mt-12 lg:mt-14 border-t border-b border-primary/30 py-8 lg:py-gutter-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-6 sm:gap-y-8 lg:gap-y-0 divide-y sm:divide-y-0 lg:divide-x divide-primary/25">
+          <div className="pb-6 sm:pb-0 sm:pr-gutter-lg lg:pr-gutter-xl">
+            <div className="font-display text-[32px] sm:text-[36px] lg:text-[44px] leading-[1.05] text-on-surface">
               Kerala
             </div>
             <div className="mt-gutter-sm font-label text-label-xs uppercase text-on-surface-muted">
               BORN IN INDIA
             </div>
           </div>
-          <div className="py-6 sm:py-0 sm:px-gutter-xl">
-            <div className="font-display text-[36px] lg:text-[44px] leading-[1.05] text-on-surface">
+          <div className="pt-6 sm:pt-0 sm:pl-gutter-lg lg:px-gutter-xl">
+            <div className="font-display text-[32px] sm:text-[36px] lg:text-[44px] leading-[1.05] text-on-surface">
               Holy See
             </div>
             <div className="mt-gutter-sm font-label text-label-xs uppercase text-on-surface-muted">
               OFFICIALLY APPROVED
             </div>
           </div>
-          <div className="py-6 sm:py-0 sm:px-gutter-xl">
-            <div className="font-display text-[36px] lg:text-[44px] leading-[1.05] text-on-surface tabular-nums">
+          <div className="pt-6 sm:pt-0 sm:pr-gutter-lg lg:px-gutter-xl">
+            <div className="font-display text-[32px] sm:text-[36px] lg:text-[44px] leading-[1.05] text-on-surface tabular-nums">
               40+
             </div>
             <div className="mt-gutter-sm font-label text-label-xs uppercase text-on-surface-muted">
               COUNTRIES WORLDWIDE
             </div>
           </div>
-          <div className="pt-6 sm:pt-0 sm:pl-gutter-xl">
-            <div className="font-display text-[36px] lg:text-[44px] leading-[1.05] text-on-surface tabular-nums">
+          <div className="pt-6 sm:pt-0 sm:pl-gutter-lg lg:pl-gutter-xl">
+            <div className="font-display text-[32px] sm:text-[36px] lg:text-[44px] leading-[1.05] text-on-surface tabular-nums">
               {new Date().getFullYear() - 1985}
             </div>
             <div className="mt-gutter-sm font-label text-label-xs uppercase text-on-surface-muted">
