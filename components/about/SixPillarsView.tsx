@@ -42,6 +42,9 @@ export function SixPillarsView() {
   const orbitRef = useRef<HTMLDivElement>(null);
   const orbitRingRef = useRef<HTMLDivElement>(null);
   const orbitNodeRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const mobileOrbitRef = useRef<HTMLDivElement>(null);
+  const mobileOrbitRingRef = useRef<HTMLDivElement>(null);
+  const mobileOrbitNodeRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const { prefersReducedMotion } = useMotionPrefs();
 
   // Word-by-word scroll-scrubbed reveal (opacity 0.2 -> 1)
@@ -91,24 +94,31 @@ export function SixPillarsView() {
     };
   }, [prefersReducedMotion]);
 
-  // 3D scroll-driven rotation for the Six Pillars orbital spheres
+  // 3D scroll-driven rotation for the Six Pillars orbital spheres (desktop & mobile)
   useEffect(() => {
     if (prefersReducedMotion) {
       if (orbitRingRef.current) orbitRingRef.current.style.transform = "";
+      if (mobileOrbitRingRef.current) mobileOrbitRingRef.current.style.transform = "";
       orbitNodeRefs.current.forEach((node) => {
+        if (node) node.style.transform = "";
+      });
+      mobileOrbitNodeRefs.current.forEach((node) => {
         if (node) node.style.transform = "";
       });
       return;
     }
 
     let rafId = 0;
-    const updateOrbit = () => {
-      rafId = 0;
-      const container = orbitRef.current;
-      const ring = orbitRingRef.current;
+    const applyOrbitTransform = (
+      container: HTMLDivElement | null,
+      ring: HTMLDivElement | null,
+      nodes: (HTMLAnchorElement | null)[],
+      perspectivePx: number
+    ) => {
       if (!container || !ring) return;
-
       const rect = container.getBoundingClientRect();
+      if (rect.width === 0) return;
+
       const vh = window.innerHeight;
       const progress = Math.min(
         1,
@@ -120,13 +130,23 @@ export function SixPillarsView() {
       const tiltX = (0.5 - progress) * 14;
       const tiltY = (progress - 0.5) * 12;
 
-      ring.style.transform = `perspective(1100px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) rotateZ(${angle.toFixed(2)}deg)`;
+      ring.style.transform = `perspective(${perspectivePx}px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) rotateZ(${angle.toFixed(2)}deg)`;
 
-      // Counter-rotate each sphere so labels stay upright while orbiting in 3D
-      orbitNodeRefs.current.forEach((node) => {
+      nodes.forEach((node) => {
         if (!node) return;
         node.style.transform = `rotateZ(${(-angle).toFixed(2)}deg)`;
       });
+    };
+
+    const updateOrbit = () => {
+      rafId = 0;
+      applyOrbitTransform(orbitRef.current, orbitRingRef.current, orbitNodeRefs.current, 1100);
+      applyOrbitTransform(
+        mobileOrbitRef.current,
+        mobileOrbitRingRef.current,
+        mobileOrbitNodeRefs.current,
+        900
+      );
     };
 
     const onScroll = () => {
@@ -371,29 +391,101 @@ export function SixPillarsView() {
 
           {/* Centre: ~560px hairline diagram on md+, responsive grid on mobile */}
           <div className="lg:col-span-6 flex justify-center">
-            {/* Mobile / small screen version */}
-            <div className="md:hidden w-full flex flex-col items-center gap-6 py-4">
-              <div className="w-[180px] h-[180px] rounded-full bg-warm-sand border border-primary/30 flex items-center justify-center p-5 text-center shadow-[0_0_36px_rgba(237,227,216,0.9)]">
-                <span className="font-display italic text-[20px] leading-[1.25] text-on-surface">
+            {/* Mobile / small screen giant-wheel 3D orbit */}
+            <div
+              ref={mobileOrbitRef}
+              className="md:hidden relative w-[340px] h-[340px] flex items-center justify-center shrink-0 my-2"
+              style={{ perspective: "900px" }}
+            >
+              <div
+                ref={mobileOrbitRingRef}
+                className="relative w-full h-full flex items-center justify-center will-change-transform"
+                style={{ transformStyle: "preserve-3d" }}
+              >
+                <svg
+                  className="pointer-events-none absolute inset-0 w-full h-full"
+                  viewBox="0 0 340 340"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="170"
+                    cy="170"
+                    r="122"
+                    stroke="#6F4E37"
+                    strokeOpacity="0.22"
+                    strokeWidth="1"
+                  />
+                  <circle
+                    cx="170"
+                    cy="170"
+                    r="86"
+                    stroke="#6F4E37"
+                    strokeOpacity="0.08"
+                    strokeWidth="1"
+                    strokeDasharray="3 5"
+                  />
+                  {PILLAR_CHAPTERS.map((_, idx) => {
+                    const rad = ((idx * 60 - 90) * Math.PI) / 180;
+                    const x2 = (170 + 122 * Math.cos(rad)).toFixed(1);
+                    const y2 = (170 + 122 * Math.sin(rad)).toFixed(1);
+                    return (
+                      <line
+                        key={idx}
+                        x1="170"
+                        y1="170"
+                        x2={x2}
+                        y2={y2}
+                        stroke="#6F4E37"
+                        strokeOpacity="0.25"
+                        strokeWidth="1"
+                      />
+                    );
+                  })}
+                </svg>
+
+                {PILLAR_CHAPTERS.map((pillar, idx) => {
+                  const rad = ((idx * 60 - 90) * Math.PI) / 180;
+                  const left = 170 + 122 * Math.cos(rad) - 38;
+                  const top = 170 + 122 * Math.sin(rad) - 38;
+                  return (
+                    <a
+                      key={pillar.id}
+                      ref={(el) => {
+                        mobileOrbitNodeRefs.current[idx] = el;
+                      }}
+                      href={`#${pillar.id}`}
+                      onClick={(e) => handleAnchorClick(e, `#${pillar.id}`)}
+                      style={{
+                        left: `${left.toFixed(1)}px`,
+                        top: `${top.toFixed(1)}px`,
+                        backgroundImage:
+                          "radial-gradient(circle at 30% 25%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 60%)",
+                      }}
+                      className={`absolute w-[76px] h-[76px] rounded-full ${pillar.tintClass} border border-white/60 flex flex-col items-center justify-center text-center p-1.5 shadow-[inset_0_2px_6px_rgba(255,255,255,0.8),inset_0_-8px_14px_rgba(111,78,55,0.16),0_10px_20px_-6px_rgba(111,78,55,0.22)] active:scale-95 transition-[box-shadow,border-color,scale] duration-200 will-change-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
+                    >
+                      <span className="font-label text-[9px] leading-none text-on-surface tabular-nums">
+                        {pillar.num}
+                      </span>
+                      <span className="mt-0.5 font-display text-[11px] leading-[1.1] text-on-surface">
+                        {pillar.title}
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+
+              {/* Central 3D Sphere (upright, anchored at centre) */}
+              <div
+                className="pointer-events-none absolute z-10 w-[120px] h-[120px] rounded-full border border-white/70 flex items-center justify-center p-3 text-center shadow-[inset_0_3px_10px_rgba(255,255,255,0.85),inset_0_-10px_20px_rgba(111,78,55,0.18),0_16px_36px_-10px_rgba(111,78,55,0.3)]"
+                style={{
+                  background:
+                    "radial-gradient(circle at 32% 26%, rgba(255,255,255,0.9) 0%, rgba(237,227,216,0.95) 48%, rgba(214,196,178,0.98) 100%)",
+                }}
+              >
+                <span className="font-display italic text-[14px] leading-[1.2] text-on-surface">
                   A personal encounter with Jesus
                 </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 w-full max-w-[340px]">
-                {PILLAR_CHAPTERS.map((pillar) => (
-                  <a
-                    key={pillar.id}
-                    href={`#${pillar.id}`}
-                    onClick={(e) => handleAnchorClick(e, `#${pillar.id}`)}
-                    className={`rounded-2xl ${pillar.tintClass} border border-primary/20 p-4 flex flex-col items-center justify-center text-center hover:border-primary/50 transition-colors`}
-                  >
-                    <span className="font-label text-label-xs text-on-surface tabular-nums">
-                      {pillar.num}
-                    </span>
-                    <span className="mt-1 font-display text-[15px] leading-[1.15] text-on-surface">
-                      {pillar.title}
-                    </span>
-                  </a>
-                ))}
               </div>
             </div>
 
