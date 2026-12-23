@@ -347,8 +347,8 @@ export function TeamsSection() {
           </aside>
 
           {/* RIGHT ZONE (columns 5-12): Scrubbed Card Stack (desktop & mobile) */}
-          <div className="lg:col-span-8 relative h-[460px] sm:h-[490px] lg:h-[660px] flex items-center justify-end">
-            <div className="relative w-full h-full">
+          <div className="lg:col-span-8 relative h-[500px] sm:h-[520px] lg:h-[660px] flex items-center justify-end">
+            <div className="@container relative w-full h-full">
               {TEAMS_DATA.map((team, idx) => {
                 const isActive = idx === activeIndex;
 
@@ -363,13 +363,13 @@ export function TeamsSection() {
                     onFocus={() => {
                       if (!isActive) scrollToTeam(idx);
                     }}
-                    className={`absolute left-0 right-0 top-[20px] sm:top-[36px] lg:top-[64px] h-[400px] sm:h-[420px] lg:h-[530px] rounded-deck p-5 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden will-change-transform ${
+                    className={`absolute left-0 right-0 top-[20px] sm:top-[36px] lg:top-[64px] h-[440px] sm:h-[460px] lg:h-[530px] rounded-deck p-6 @[480px]:p-8 @[600px]:p-12 flex flex-col justify-between gap-4 overflow-hidden will-change-transform ${
                       isActive ? "glass-card-active" : team.tintClass
                     }`}
                   >
                     {/* Faint circular linework */}
                     <svg
-                      className="pointer-events-none absolute top-0 right-0 w-[160px] sm:w-[260px] lg:w-[340px] h-[160px] sm:h-[260px] lg:h-[340px] opacity-35"
+                      className="pointer-events-none absolute top-0 right-0 w-[160px] @[480px]:w-[260px] @[600px]:w-[340px] h-[160px] @[480px]:h-[260px] @[600px]:h-[340px] opacity-35"
                       viewBox="0 0 340 340"
                       fill="none"
                       aria-hidden="true"
@@ -380,8 +380,8 @@ export function TeamsSection() {
                     </svg>
 
                     {/* Top Row */}
-                    <div className="relative z-10 flex items-start justify-between">
-                      <span className="font-card text-[44px] sm:text-[84px] lg:text-card-num-lg leading-none sculpted-num tabular-nums select-none">
+                    <div className="relative z-10 flex items-start justify-between shrink-0">
+                      <span className="font-card text-[48px] @[480px]:text-[72px] @[600px]:text-card-num-lg leading-none sculpted-num tabular-nums select-none">
                         {team.num}
                       </span>
                       <span className="font-label text-label-xs uppercase text-on-surface-muted pt-1">
@@ -390,28 +390,28 @@ export function TeamsSection() {
                     </div>
 
                     {/* Middle: Team Name + Description */}
-                    <div className="relative z-10 my-1 lg:my-0">
-                      <h3 className="font-display text-[24px] sm:text-[42px] lg:text-display-sm leading-tight text-on-surface">
+                    <div className="relative z-10 my-auto py-1">
+                      <h3 className="font-display text-[26px] @[480px]:text-[36px] @[600px]:text-display-sm leading-tight text-on-surface">
                         {team.name}
                       </h3>
-                      <p className="mt-1.5 sm:mt-gutter-md font-body text-[14px] sm:text-body-md leading-snug sm:leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
+                      <p className="mt-2 @[480px]:mt-gutter-md font-body text-[14px] @[480px]:text-body-md leading-snug @[480px]:leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
                         {team.description}
                       </p>
                     </div>
 
                     {/* Bottom Row: Coordinator + CTA */}
-                    <div className="relative z-10 border-t border-primary/20 pt-3 sm:pt-gutter-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-                      <div className="flex items-center gap-gutter-sm sm:gap-gutter-md">
-                        <div className="w-9 h-9 sm:w-[52px] sm:h-[52px] rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0">
-                          <span className="font-title text-body-xs sm:text-title-md text-on-surface">
+                    <div className="relative z-10 shrink-0 border-t border-primary/20 pt-3.5 @[520px]:pt-gutter-lg flex flex-col @[520px]:flex-row @[520px]:items-center @[520px]:justify-between gap-2.5 @[520px]:gap-4">
+                      <div className="flex items-center gap-gutter-sm @[520px]:gap-gutter-md min-w-0">
+                        <div className="w-10 h-10 @[520px]:w-[52px] @[520px]:h-[52px] rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0">
+                          <span className="font-title text-body-xs @[520px]:text-title-md text-on-surface">
                             {team.coordinatorInitials}
                           </span>
                         </div>
-                        <div className="flex flex-col">
-                          <span className="font-label text-[10px] sm:text-label-xs uppercase text-on-surface-muted">
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-label text-[10px] @[520px]:text-label-xs uppercase text-on-surface-muted leading-tight">
                             TEAM COORDINATOR
                           </span>
-                          <span className="font-body text-body-xs sm:text-body-sm font-medium text-on-surface">
+                          <span className="font-body text-body-sm font-medium text-on-surface leading-snug">
                             {team.coordinatorName}
                           </span>
                         </div>
@@ -426,12 +426,12 @@ export function TeamsSection() {
                             scrollTo(team.href);
                           }
                         }}
-                        className="team-cta min-h-[44px] inline-flex items-center justify-between sm:justify-start gap-gutter-sm sm:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        className="team-cta min-h-[44px] shrink-0 inline-flex items-center justify-between @[520px]:justify-start gap-gutter-sm @[520px]:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                       >
-                        <span className="font-label text-label-xs sm:text-label-md uppercase text-on-surface">
+                        <span className="font-label text-label-xs @[520px]:text-label-md uppercase text-on-surface whitespace-nowrap">
                           Explore the team
                         </span>
-                        <span className="team-cta-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm sm:text-base leading-none shrink-0">
+                        <span className="team-cta-btn w-9 h-9 @[520px]:w-11 @[520px]:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm @[520px]:text-base leading-none shrink-0">
                           <span aria-hidden="true">↗</span>
                         </span>
                       </a>
