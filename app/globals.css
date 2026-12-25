@@ -416,18 +416,115 @@
 /* ==========================================================================
    Section 05 — Events & Activities
    ========================================================================== */
-.editorial-photo {
+.section-title-56 {
+  font-family: var(--font-fraunces), serif;
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -1.2px;
+  font-weight: 400;
+}
+
+.lead-day-56 {
+  font-family: var(--font-fraunces), serif;
+  font-size: clamp(2.5rem, 4.5vw, 3.5rem);
+  line-height: 0.9;
+  letter-spacing: -1.5px;
+  font-weight: 400;
+}
+
+.lead-title-34 {
+  font-family: var(--font-fraunces), serif;
+  font-size: clamp(1.625rem, 2.8vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+  font-weight: 400;
+}
+
+.panel-title-28 {
+  font-family: var(--font-fraunces), serif;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  font-weight: 400;
+}
+
+.notice-day-32 {
+  font-family: var(--font-fraunces), serif;
+  font-size: 32px;
+  line-height: 0.95;
+  letter-spacing: -0.8px;
+  font-weight: 400;
+}
+
+.notice-title-19 {
+  font-family: var(--font-fraunces), serif;
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.25px;
+  font-weight: 400;
+}
+
+.modal-title-44 {
+  font-family: var(--font-fraunces), serif;
+  font-size: clamp(1.875rem, 3.5vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.8px;
+  font-weight: 400;
+}
+
+/* Single frosted glass surface on the page: Announcements notice-board column */
+.announcements-glass {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.44) 100%),
+    linear-gradient(150deg, rgba(237, 227, 216, 0.72) 0%, rgba(230, 224, 240, 0.68) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 24px 56px -20px rgba(111, 78, 55, 0.1);
+}
+
+/* Consistent warm photo grade across all activity stories */
+.activity-photo-grade {
   filter: sepia(0.14) saturate(0.86) contrast(0.95) brightness(1.02);
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.editorial-photo-recent {
-  filter: grayscale(100%) contrast(0.96) brightness(1.02);
-}
-.photo-frame:hover .editorial-photo {
+
+.story-trigger:hover .activity-photo-grade,
+.story-trigger:focus-visible .activity-photo-grade {
   transform: scale(1.03);
 }
-.photo-frame:hover .editorial-photo-recent {
-  filter: grayscale(0%) sepia(0.1) saturate(0.95);
+
+.story-trigger:hover .story-title-link,
+.story-trigger:focus-visible .story-title-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: rgba(111, 78, 55, 0.55);
+}
+
+.story-hover-circle {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 220ms ease-out, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-trigger:hover .story-hover-circle,
+.story-trigger:focus-visible .story-hover-circle {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Announcement row states */
+.notice-row {
+  transition: background-color 180ms ease-out;
+}
+
+.notice-row.is-expanded {
+  background-color: rgba(237, 227, 216, 0.55);
+}
+
+.notice-row:not(.is-expanded):hover {
+  background-color: rgba(230, 224, 240, 0.42);
 }
 
 /* ==========================================================================
@@ -857,7 +954,9 @@
   .team-cta-btn,
   .agenda-row,
   .agenda-row .agenda-title,
-  .editorial-photo,
+  .activity-photo-grade,
+  .story-hover-circle,
+  .notice-row,
   .zebra-overlay,
   .zebra-sweep-overlay,
   .accordion-panel,
@@ -875,7 +974,8 @@
     transform: none !important;
   }
   .back-to-top-btn:hover .giant-arrow-svg,
-  .photo-frame:hover .editorial-photo,
+  .story-trigger:hover .activity-photo-grade,
+  .story-trigger:focus-visible .activity-photo-grade,
   .send-btn:hover .send-icon {
     transform: none;
   }

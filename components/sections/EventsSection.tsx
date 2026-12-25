@@ -1,154 +1,102 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
-import { RECENT_EVENTS, UPCOMING_EVENTS } from "@/data/events/data";
-import {
-  MOTION_DISTANCES,
-  MOTION_DURATIONS,
-  MOTION_EASINGS,
-  MOTION_STAGGER,
-  MOTION_VIEWPORT,
-} from "@/lib/motion/tokens";
-import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
+import { ACTIVITY_STORIES, ANNOUNCEMENTS } from "@/data/events/data";
+import { MOTION_STAGGER } from "@/lib/motion/tokens";
 
 const WARM_BLUR_DATA_URL =
-  "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23EDE3D8'/%3E%3C/svg%3E";
-
-function ClipRevealFrame({
-  children,
-  delay = 0,
-  className = "",
-  parallaxStrength = 0.05,
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-  parallaxStrength?: number;
-}) {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const innerRef = useRef<HTMLDivElement>(null);
-  const { prefersReducedMotion } = useMotionPrefs();
-  const [state, setState] = useState<"idle" | "hidden" | "visible">("idle");
-
-  useEffect(() => {
-    const el = frameRef.current;
-    if (!el) return;
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.94 || prefersReducedMotion) {
-      setState("visible");
-      return;
-    }
-
-    setState("hidden");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setState("visible");
-          observer.disconnect();
-        }
-      },
-      { threshold: MOTION_VIEWPORT.threshold }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion]);
-
-  useEffect(() => {
-    if (prefersReducedMotion) return;
-    let rafId = 0;
-
-    const updateParallax = () => {
-      rafId = 0;
-      const frame = frameRef.current;
-      const inner = innerRef.current;
-      if (!frame || !inner) return;
-
-      const rect = frame.getBoundingClientRect();
-      const vh = window.innerHeight;
-      if (rect.bottom < 0 || rect.top > vh) return;
-
-      const center = (rect.top + rect.height / 2 - vh / 2) / vh;
-      const shiftPct = Math.max(-6, Math.min(6, center * parallaxStrength * 100));
-      inner.style.transform = `translate3d(0, ${shiftPct.toFixed(2)}%, 0) scale(1.06)`;
-    };
-
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(updateParallax);
-    };
-
-    updateParallax();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [prefersReducedMotion, parallaxStrength]);
-
-  const isHidden = state === "hidden";
-
-  return (
-    <motion.div
-      ref={frameRef}
-      className={`overflow-hidden rounded-card ${className}`}
-      initial={false}
-      animate={
-        isHidden && !prefersReducedMotion
-          ? { clipPath: "inset(100% 0% 0% 0%)", opacity: 0 }
-          : { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }
-      }
-      transition={{
-        duration: prefersReducedMotion
-          ? MOTION_DURATIONS.reduced
-          : MOTION_DURATIONS.imageReveal,
-        delay: prefersReducedMotion || isHidden ? 0 : delay,
-        ease: MOTION_EASINGS.reveal,
-      }}
-    >
-      <div
-        ref={innerRef}
-        className="w-full h-full will-change-transform"
-        style={prefersReducedMotion ? undefined : { transform: "scale(1.06)" }}
-      >
-        {children}
-      </div>
-    </motion.div>
-  );
-}
+  "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Crect width='16' height='10' fill='%23EDE3D8'/%3E%3C/svg%3E";
 
 export function EventsSection() {
+  const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(
+    "pala-youth-convention"
+  );
+  const [activeStoryIndex, setActiveStoryIndex] = useState<number | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+
+  const leadStory = ACTIVITY_STORIES[0];
+  const moreStories = ACTIVITY_STORIES.slice(1);
+  const newCount = ANNOUNCEMENTS.filter((item) => item.isNew).length;
+
+  const openStory = useCallback(
+    (index: number, triggerEl?: HTMLElement | null) => {
+      if (triggerEl) {
+        lastTriggerRef.current = triggerEl;
+      }
+      const wrapped =
+        ((index % ACTIVITY_STORIES.length) + ACTIVITY_STORIES.length) %
+        ACTIVITY_STORIES.length;
+      setActiveStoryIndex(wrapped);
+    },
+    []
+  );
+
+  const closeStory = useCallback(() => {
+    setActiveStoryIndex(null);
+    if (lastTriggerRef.current) {
+      lastTriggerRef.current.focus();
+      lastTriggerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeStoryIndex === null) return;
+
+    closeBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeStory();
+      } else if (e.key === "ArrowLeft") {
+        setActiveStoryIndex((prev) =>
+          prev === null
+            ? 0
+            : (prev - 1 + ACTIVITY_STORIES.length) % ACTIVITY_STORIES.length
+        );
+      } else if (e.key === "ArrowRight") {
+        setActiveStoryIndex((prev) =>
+          prev === null ? 0 : (prev + 1) % ACTIVITY_STORIES.length
+        );
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [activeStoryIndex, closeStory]);
+
+  const activeStory =
+    activeStoryIndex !== null ? ACTIVITY_STORIES[activeStoryIndex] : null;
+
   return (
     <section id="activities" className="w-full editorial-bg">
-      <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
-        {/* 4. HEADER ROW */}
-        <header>
-          <div className="border-t border-primary/30 pt-gutter-md flex flex-wrap items-center justify-between gap-2">
+      <div className="w-full max-w-[1440px] mx-auto px-5 md:px-12 lg:px-16 xl:px-page-margin py-[var(--spacing-section-py)]">
+        {/* HEADER ROW */}
+        <header className="w-full border-t border-primary/30 pt-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionIndex
               target={5}
-              label="LIFE AT JESUS YOUTH PALA"
+              label="ACTIVITIES & ANNOUNCEMENTS"
               className="font-label text-label-sm uppercase text-on-surface-muted"
             />
             <span className="font-label text-label-sm uppercase text-on-surface-muted">
-              EVENTS &amp; ACTIVITIES
+              WHAT’S HAPPENING
             </span>
           </div>
 
-          <div className="mt-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-end">
-            <div className="lg:col-span-7">
-              <MaskHeading className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] text-on-surface text-balance">
-                Moments that <em className="italic">move us.</em>
+          <div className="mt-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-md items-end">
+            <div className="lg:col-span-8">
+              <MaskHeading className="section-title-56 text-on-surface text-balance">
+                Life at <em className="italic">Jesus Youth Pala</em>
               </MaskHeading>
               <Reveal direction="up" delay={MOTION_STAGGER.default}>
-                <p className="mt-gutter-md font-body text-[16px] md:text-body-sm leading-[1.6] text-on-surface-muted max-w-[420px] text-pretty">
-                  Retreats, conventions, outreach and celebrations: a glimpse of
-                  the life we share.
+                <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted max-w-[460px] text-pretty">
+                  Stories from our community, and the news you need to know.
                 </p>
               </Reveal>
             </div>
@@ -156,227 +104,345 @@ export function EventsSection() {
             <Reveal
               direction="fade"
               delay={MOTION_STAGGER.default}
-              className="lg:col-span-5 flex items-center lg:justify-end gap-gutter-md pb-1"
+              className="lg:col-span-4 flex lg:justify-end pb-1"
             >
-              <a
-                href="#explore"
-                className="inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              <Link
+                href="/calendar"
+                className="min-h-[44px] inline-flex items-center gap-gutter-md font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
               >
-                <span className="font-label text-label-md uppercase text-on-surface border-b border-primary/40 pb-0.5 group-hover:border-primary transition-colors">
-                  EXPLORE ALL ACTIVITIES
-                </span>
+                <span>EXPLORE ALL ACTIVITIES</span>
                 <span
-                  className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-base leading-none group-hover:bg-on-secondary transition-colors"
+                  className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-body-sm"
                   aria-hidden="true"
                 >
                   ↗
                 </span>
-              </a>
+              </Link>
             </Reveal>
           </div>
         </header>
 
-        {/* 5. ZONE A: COMING UP (Staggered Editorial Spread) */}
-        <div className="mt-16 lg:mt-pillars-gap">
-          <div className="flex items-center gap-gutter-md pb-gutter-lg">
-            <span className="w-8 h-[1px] bg-primary" aria-hidden="true" />
-            <span className="font-label text-label-sm uppercase text-on-surface">
-              COMING UP
-            </span>
-          </div>
+        {/* TWO ZONES: Left (8 cols) Activities + Right (4 cols) Announcements */}
+        <div className="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-y-12 lg:gap-x-12 items-start">
+          {/* LEFT ZONE (Columns 1-8): ACTIVITIES */}
+          <div className="lg:col-span-8">
+            <div className="flex items-center justify-between pb-gutter-md">
+              <div className="flex items-center gap-gutter-sm">
+                <span className="w-8 h-px bg-primary" aria-hidden="true" />
+                <span className="font-label text-label-sm uppercase text-on-surface">
+                  ACTIVITIES
+                </span>
+              </div>
+              <span className="font-label text-label-sm uppercase text-on-surface-muted">
+                LATEST STORIES
+              </span>
+            </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-lg items-start">
-            {/* EVENT A (Columns 1-7): Lead Feature */}
-            <article className="lg:col-span-7 photo-frame">
-              <a href={UPCOMING_EVENTS[0].href} className="block">
-                <ClipRevealFrame parallaxStrength={0.05}>
-                  <Image
-                    src={UPCOMING_EVENTS[0].imageSrc}
-                    alt={UPCOMING_EVENTS[0].imageAlt}
-                    width={760}
-                    height={540}
-                    sizes="(max-width: 1023px) 100vw, 58vw"
-                    placeholder="blur"
-                    blurDataURL={WARM_BLUR_DATA_URL}
-                    className="editorial-photo w-full aspect-[4/5] lg:aspect-auto lg:h-[540px] object-cover rounded-card"
-                  />
-                </ClipRevealFrame>
-              </a>
+            {/* LEAD STORY */}
+            <article
+              className="story-trigger cursor-pointer group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-3xl"
+              tabIndex={0}
+              role="button"
+              aria-label={`Read story: ${leadStory.title}`}
+              onClick={(e) => openStory(0, e.currentTarget)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openStory(0, e.currentTarget);
+                }
+              }}
+            >
+              <div className="relative w-full h-[280px] sm:h-[380px] lg:h-[460px] rounded-3xl overflow-hidden bg-warm-sand">
+                <Image
+                  src={leadStory.imageSrc}
+                  alt={leadStory.imageAlt}
+                  fill
+                  sizes="(max-width: 1023px) 100vw, 60vw"
+                  placeholder="blur"
+                  blurDataURL={WARM_BLUR_DATA_URL}
+                  className="activity-photo-grade object-cover"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[15%] bg-gradient-to-t from-warm-off-white/45 to-transparent" />
+                <span
+                  className="story-hover-circle absolute bottom-4 right-4 w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center text-body-sm"
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </div>
 
-              <Reveal
-                direction="up"
-                delay={MOTION_STAGGER.default}
-                className="mt-gutter-lg border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
-              >
-                <div className="flex items-center gap-gutter-lg">
-                  <div className="flex items-baseline gap-gutter-sm shrink-0">
-                    <span className="font-display text-[44px] sm:text-display-sm text-on-surface tabular-nums">
-                      {UPCOMING_EVENTS[0].day}
-                    </span>
-                    <div className="flex flex-col">
-                      <span className="font-label text-label-sm uppercase text-on-surface">
-                        {UPCOMING_EVENTS[0].month}
-                      </span>
-                      <span className="font-meta text-meta-sm text-on-surface-muted">
-                        {UPCOMING_EVENTS[0].weekday}
-                      </span>
-                    </div>
+              <div className="mt-gutter-lg grid grid-cols-1 sm:grid-cols-8 gap-gutter-md sm:gap-gutter-lg items-start">
+                <div className="sm:col-span-2 sm:border-r border-primary/25 sm:pr-gutter-md flex sm:block items-baseline gap-3">
+                  <div className="lead-day-56 text-on-surface tabular-nums">
+                    {leadStory.day}
                   </div>
-
-                  <span
-                    className="h-12 w-[1px] bg-primary/25 shrink-0"
-                    aria-hidden="true"
-                  />
-
-                  <div className="flex flex-col">
-                    <h3 className="font-headline text-headline-md text-on-surface">
-                      {UPCOMING_EVENTS[0].title}
-                    </h3>
-                    <p className="mt-1 font-body text-body-xs text-on-surface-muted">
-                      {UPCOMING_EVENTS[0].meta}
-                    </p>
+                  <div className="sm:mt-gutter-xs font-label text-label-sm uppercase text-on-surface-muted">
+                    {leadStory.monthYear}
+                  </div>
+                  <div className="sm:mt-0.5 font-meta text-meta-sm text-on-surface-muted">
+                    {leadStory.weekday}
                   </div>
                 </div>
 
-                <a
-                  href={UPCOMING_EVENTS[0].href}
-                  className="shrink-0 font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary transition-colors"
-                >
-                  {UPCOMING_EVENTS[0].actionLabel}
-                </a>
-              </Reveal>
+                <div className="sm:col-span-6">
+                  <h3 className="story-title-link lead-title-34 text-on-surface">
+                    {leadStory.title}
+                  </h3>
+                  <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted line-clamp-2 text-pretty">
+                    {leadStory.summary}
+                  </p>
+                  <span className="mt-gutter-md inline-flex items-center gap-1.5 font-label text-label-sm uppercase text-on-surface">
+                    <span>READ THE STORY</span>
+                    <span aria-hidden="true">↗</span>
+                  </span>
+                </div>
+              </div>
             </article>
 
-            {/* EVENT B (Columns 8-12): Offset 96px lower on desktop, revealed with 80ms stagger delay */}
-            <article className="lg:col-span-5 lg:mt-24 photo-frame">
-              <a href={UPCOMING_EVENTS[1].href} className="block">
-                <ClipRevealFrame
-                  delay={MOTION_DISTANCES.eventOffsetDelay / 1000}
-                  parallaxStrength={0.055}
-                >
-                  <Image
-                    src={UPCOMING_EVENTS[1].imageSrc}
-                    alt={UPCOMING_EVENTS[1].imageAlt}
-                    width={540}
-                    height={600}
-                    sizes="(max-width: 1023px) 100vw, 40vw"
-                    placeholder="blur"
-                    blurDataURL={WARM_BLUR_DATA_URL}
-                    className="editorial-photo w-full aspect-[4/5] lg:aspect-auto lg:h-[600px] object-cover rounded-card"
-                  />
-                </ClipRevealFrame>
-              </a>
+            {/* MORE STORIES */}
+            <div className="mt-14 border-t border-primary/30 pt-gutter-lg">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
+                {moreStories.map((story, idx) => {
+                  const storyIdx = idx + 1;
+                  return (
+                    <article
+                      key={story.id}
+                      className="story-trigger cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl"
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`Read story: ${story.title}`}
+                      onClick={(e) => openStory(storyIdx, e.currentTarget)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openStory(storyIdx, e.currentTarget);
+                        }
+                      }}
+                    >
+                      <div className="relative w-full h-[200px] sm:h-[185px] rounded-2xl overflow-hidden bg-warm-sand">
+                        <Image
+                          src={story.imageSrc}
+                          alt={story.imageAlt}
+                          fill
+                          sizes="(max-width: 639px) 100vw, 22vw"
+                          placeholder="blur"
+                          blurDataURL={WARM_BLUR_DATA_URL}
+                          className="activity-photo-grade object-cover"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[15%] bg-gradient-to-t from-warm-off-white/45 to-transparent" />
+                      </div>
+                      <div className="mt-gutter-md">
+                        <span className="font-label text-label-sm uppercase text-on-surface-muted block">
+                          {story.shortDate}
+                        </span>
+                        <h4 className="story-title-link mt-1 font-title text-title-md text-on-surface line-clamp-2">
+                          {story.title}
+                        </h4>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
 
-              <Reveal
-                direction="up"
-                delay={MOTION_DISTANCES.eventOffsetDelay / 1000 + MOTION_STAGGER.default}
-                className="mt-gutter-lg border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
+          {/* RIGHT ZONE (Columns 9-12): ANNOUNCEMENTS */}
+          <aside className="lg:col-span-4 lg:mt-8" aria-label="Announcements">
+            <div className="announcements-glass relative rounded-deck p-6 sm:p-8 overflow-hidden">
+              <svg
+                className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 z-0"
+                viewBox="0 0 200 200"
+                fill="none"
+                aria-hidden="true"
               >
-                <div className="flex items-center gap-gutter-sm min-w-0">
-                  <div className="flex items-baseline gap-gutter-xs shrink-0">
-                    <span className="font-display text-[44px] sm:text-display-sm text-on-surface tabular-nums">
-                      {UPCOMING_EVENTS[1].day}
-                    </span>
-                    <div className="flex flex-col">
-                      <span className="font-label text-label-sm uppercase text-on-surface">
-                        {UPCOMING_EVENTS[1].month}
-                      </span>
-                      <span className="font-meta text-meta-sm text-on-surface-muted">
-                        {UPCOMING_EVENTS[1].weekday}
-                      </span>
-                    </div>
-                  </div>
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="64"
+                  stroke="#6F4E37"
+                  strokeOpacity="0.10"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="92"
+                  stroke="#6F4E37"
+                  strokeOpacity="0.07"
+                  strokeWidth="1"
+                />
+              </svg>
 
+              {/* Panel Header */}
+              <div className="relative z-10 flex items-baseline justify-between gap-gutter-sm pb-gutter-md border-b border-primary/25">
+                <h3 className="panel-title-28 text-on-surface">Announcements</h3>
+                <span className="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap font-label text-label-sm uppercase text-on-surface-muted">
                   <span
-                    className="h-12 w-[1px] bg-primary/25 shrink-0"
+                    className="w-1.5 h-1.5 rounded-full bg-primary"
                     aria-hidden="true"
                   />
+                  <span>{newCount} NEW</span>
+                </span>
+              </div>
 
-                  <div className="flex flex-col min-w-0">
-                    <h3 className="font-headline text-title-md text-on-surface">
-                      {UPCOMING_EVENTS[1].title}
-                    </h3>
-                    <p className="mt-1 font-body text-body-xs text-on-surface-muted">
-                      {UPCOMING_EVENTS[1].meta}
-                    </p>
-                  </div>
-                </div>
-
-                <a
-                  href={UPCOMING_EVENTS[1].href}
-                  className="shrink-0 font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary transition-colors"
-                >
-                  {UPCOMING_EVENTS[1].actionLabel}
-                </a>
-              </Reveal>
-            </article>
-          </div>
-        </div>
-
-        {/* 6. ZONE B: RECENTLY HELD */}
-        <div className="mt-16 lg:mt-pillars-gap">
-          <div className="flex items-center gap-gutter-md pb-gutter-lg">
-            <span className="w-8 h-[1px] bg-primary" aria-hidden="true" />
-            <span className="font-label text-label-sm uppercase text-on-surface">
-              RECENTLY HELD
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-gutter-lg items-start">
-            {RECENT_EVENTS.map((event, idx) => (
-              <article key={event.id} className="md:col-span-6 photo-frame">
-                <a href={event.href} className="block">
-                  <ClipRevealFrame
-                    delay={idx * MOTION_STAGGER.default}
-                    parallaxStrength={0.045}
-                  >
-                    <Image
-                      src={event.imageSrc}
-                      alt={event.imageAlt}
-                      width={588}
-                      height={340}
-                      sizes="(max-width: 767px) 100vw, 50vw"
-                      placeholder="blur"
-                      blurDataURL={WARM_BLUR_DATA_URL}
-                      className="editorial-photo editorial-photo-recent w-full aspect-[3/2] md:aspect-auto md:h-[340px] object-cover rounded-card"
-                    />
-                  </ClipRevealFrame>
-                </a>
-
-                <Reveal
-                  direction="up"
-                  delay={idx * MOTION_STAGGER.default}
-                  className="mt-gutter-md border-t border-primary/25 pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
-                >
-                  <div className="flex items-center gap-gutter-md">
-                    <span className="font-label text-label-sm uppercase text-on-surface-muted tabular-nums shrink-0">
-                      {event.month}
-                    </span>
-                    <span
-                      className="h-8 w-[1px] bg-primary/25 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <div className="flex flex-col">
-                      <h3 className="font-title text-title-md text-on-surface">
-                        {event.title}
-                      </h3>
-                      <span className="font-meta text-meta-sm text-on-surface-muted">
-                        {event.meta}
-                      </span>
+              {/* Announcement Rows */}
+              <div className="relative z-10 divide-y divide-primary/25">
+                {ANNOUNCEMENTS.map((item) => {
+                  const isExpanded = expandedNoticeId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`notice-row py-gutter-md px-2 -mx-2 rounded-xl flex items-start gap-gutter-md ${
+                        isExpanded ? "is-expanded" : ""
+                      }`}
+                    >
+                      <div className="w-14 shrink-0 pt-0.5">
+                        <div className="notice-day-32 text-on-surface tabular-nums">
+                          {item.day}
+                        </div>
+                        <div className="mt-1 font-label text-label-xs uppercase text-on-surface-muted">
+                          {item.month}
+                        </div>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 font-label text-label-sm text-on-surface-muted">
+                          {item.isNew && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-primary shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{item.timeAgo}</span>
+                        </div>
+                        <h4 className="mt-1 notice-title-19 text-on-surface line-clamp-2">
+                          {item.title}
+                        </h4>
+                        <p
+                          className={`mt-1 font-body text-body-xs ${
+                            isExpanded
+                              ? "text-on-surface text-pretty"
+                              : "text-on-surface-muted line-clamp-2"
+                          }`}
+                        >
+                          {item.description}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedNoticeId(isExpanded ? null : item.id)
+                          }
+                          aria-expanded={isExpanded}
+                          className="mt-1.5 min-h-[44px] -my-2 inline-flex items-center gap-1 font-meta text-meta-sm text-on-surface hover:text-on-secondary cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded"
+                        >
+                          <span>{isExpanded ? "Show less" : "Read more"}</span>
+                          <svg
+                            className="text-on-surface-muted"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            {isExpanded ? (
+                              <path d="m18 15-6-6-6 6" />
+                            ) : (
+                              <path d="m6 9 6 6 6-6" />
+                            )}
+                          </svg>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <a
-                    href={event.href}
-                    className="shrink-0 font-label text-label-sm uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary transition-colors"
-                  >
-                    {event.actionLabel}
-                  </a>
-                </Reveal>
-              </article>
-            ))}
-          </div>
+                  );
+                })}
+              </div>
+
+              {/* Panel Footer */}
+              <div className="relative z-10 mt-gutter-sm pt-gutter-md border-t border-primary/25">
+                <Link
+                  href="/calendar"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-md uppercase text-on-surface hover:text-on-secondary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded"
+                >
+                  <span>ALL ANNOUNCEMENTS</span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
+
+      {/* STORY VIEW OVERLAY */}
+      {activeStory && (
+        <div
+          id="story-modal"
+          className="fixed inset-0 z-50 bg-warm-off-white/95 backdrop-blur-sm overflow-y-auto px-5 md:px-12 lg:px-page-margin py-12"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-story-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeStory();
+          }}
+        >
+          <div className="max-w-[1000px] mx-auto">
+            <div className="flex items-center justify-between border-b border-primary/25 pb-gutter-md">
+              <span className="font-label text-label-sm uppercase text-on-surface-muted">
+                {activeStory.fullDateLabel}
+              </span>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={closeStory}
+                className="w-11 h-11 rounded-full border border-primary/30 flex items-center justify-center text-on-surface hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+                aria-label="Close story"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+
+            <div className="mt-gutter-xl flex flex-col items-start">
+              <div className="relative w-full h-[280px] sm:h-[420px] md:h-[520px] max-h-[70vh] rounded-3xl overflow-hidden bg-warm-sand/40">
+                <Image
+                  src={activeStory.imageSrc}
+                  alt={activeStory.imageAlt}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 1000px"
+                  className="object-contain"
+                />
+              </div>
+              <h2
+                id="modal-story-title"
+                className="mt-gutter-xl modal-title-44 text-on-surface"
+              >
+                {activeStory.title}
+              </h2>
+              <p className="mt-gutter-md font-body text-body-lg text-on-surface max-w-[64ch] text-pretty">
+                {activeStory.description}
+              </p>
+            </div>
+
+            <div className="mt-12 pt-gutter-lg border-t border-primary/25 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => openStory((activeStoryIndex ?? 0) - 1)}
+                className="min-h-[44px] font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
+              >
+                ‹ Previous story
+              </button>
+              <button
+                type="button"
+                onClick={() => openStory((activeStoryIndex ?? 0) + 1)}
+                className="min-h-[44px] font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
+              >
+                Next story ›
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
