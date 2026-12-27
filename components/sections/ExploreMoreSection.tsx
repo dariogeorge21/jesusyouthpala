@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { MaskHeading } from "@/components/motion/MaskHeading";
@@ -307,8 +308,8 @@ export function ExploreMoreSection() {
 
           {/* CELL 04: Check Out the Gallery */}
           <Reveal direction="fade" delay={MOTION_STAGGER.default * 3}>
-            <a
-              href="#activities"
+            <Link
+              href="/gallery"
               className="zebra-cell tint-mocha min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
@@ -359,7 +360,7 @@ export function ExploreMoreSection() {
                   </span>
                 </span>
               </div>
-            </a>
+            </Link>
           </Reveal>
         </div>
       </div>

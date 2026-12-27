@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -119,16 +120,25 @@ export function FooterSection() {
                 { label: "Events", href: "#activities" },
                 { label: "Prayer Corner", href: "#prayer-corner" },
                 { label: "Materials", href: "#explore" },
-                { label: "Gallery", href: "#activities" },
+                { label: "Gallery", href: "/gallery" },
                 { label: "Contact", href: "#contact" },
               ].map((link, idx, arr) => (
                 <li key={link.label} className="inline-flex items-center gap-gutter-sm">
-                  <a
-                    href={isHome ? link.href : `/${link.href}`}
-                    className="min-h-[44px] md:min-h-0 inline-flex items-center hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    {link.label}
-                  </a>
+                  {link.href.startsWith("/") ? (
+                    <Link
+                      href={link.href}
+                      className="min-h-[44px] md:min-h-0 inline-flex items-center hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={isHome ? link.href : `/${link.href}`}
+                      className="min-h-[44px] md:min-h-0 inline-flex items-center hover:border-b hover:border-primary pb-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {link.label}
+                    </a>
+                  )}
                   {idx < arr.length - 1 && (
                     <span aria-hidden="true" className="hidden md:inline text-on-surface-muted">
                       ·

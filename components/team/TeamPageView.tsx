@@ -1021,7 +1021,7 @@ export function TeamPageView({ data }: { data: TeamPageData }) {
                     {act.group}
                   </p>
                   <Link
-                    href="/#activities"
+                    href="/gallery"
                     className="mt-2 inline-block font-label text-label-xs uppercase text-on-surface border-b border-primary/40 pb-0.5 hover:border-primary"
                   >
                     GALLERY ↗
