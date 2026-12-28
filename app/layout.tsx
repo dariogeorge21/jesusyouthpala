@@ -27,9 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${manrope.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${manrope.variable} antialiased`}
     >
-      <body className="min-h-full bg-warm-off-white text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+      <body className="min-h-screen bg-warm-off-white text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
         <SmoothScrollProvider>
           <ScrollProgressBar />
           {children}

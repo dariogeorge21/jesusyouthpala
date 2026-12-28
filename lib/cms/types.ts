@@ -1,0 +1,168 @@
+import type { OfficialMinistryKey } from "./ministries";
+
+export type TeamType = "council" | "ministry" | "other";
+
+export interface TeamRecord {
+  id: string;
+  slug: string;
+  name: string;
+  display_order: number;
+  team_type: TeamType;
+  official_ministry: OfficialMinistryKey | null;
+  custom_type_label: string | null;
+  description: string;
+  coordinator_name: string;
+  coordinator_image_id: string | null;
+  coordinator_image_url: string | null;
+  tint_class: string;
+  coordinator_phone: string | null;
+  is_active: boolean;
+}
+
+export type TeamMemberTier =
+  | "leader"
+  | "coordinator"
+  | "assistant_coordinator"
+  | "core_team_coordinator"
+  | "core_team_asst_coordinator"
+  | "core_member"
+  | "member";
+
+export interface TeamGroupRecord {
+  id: string;
+  team_id: string;
+  display_order: number;
+  name: string;
+  area: string;
+  members_count: number;
+  is_active: boolean;
+}
+
+export interface TeamMemberRecord {
+  id: string;
+  team_id: string;
+  group_id: string | null;
+  member_tier: TeamMemberTier;
+  role_label: string;
+  full_name: string;
+  initials: string;
+  phone_display: string | null;
+  photo_asset_id: string | null;
+  photo_url: string | null;
+  note: string | null;
+  display_order: number;
+  is_active: boolean;
+}
+
+export type GatheringType = "recurring" | "dedicated";
+
+export interface GatheringRecord {
+  id: string;
+  title: string;
+  recurrence_type: GatheringType;
+  day_of_week: number | null;
+  specific_date: string | null;
+  from_time: string;
+  to_time: string;
+  location_name: string;
+  directions_query: string | null;
+  team_id: string | null;
+  team_name: string | null;
+  team_slug: string | null;
+  conducted_by: string;
+  contact_person_name: string;
+  contact_phone: string;
+  special_note: string | null;
+  cancelled_note: string | null;
+  is_featured: boolean;
+  is_published: boolean;
+}
+
+export interface PrayerCornerSettingsRecord {
+  rosary_counter_enabled: boolean;
+  rosary_global_count: number;
+}
+
+export interface PrayerRequestRecord {
+  id: string;
+  author_name: string;
+  request_text: string;
+  visibility: "public" | "private";
+  is_approved: boolean;
+  prayed_count: number;
+  created_at: string;
+}
+
+export type PrayerContentFormat = "markdown" | "plain_text" | "gdrive_link";
+
+export interface PrayerRecord {
+  id: string;
+  slug: string;
+  display_order: number;
+  prayer_name: string;
+  content_format: PrayerContentFormat;
+  prayer_content: string | null;
+  gdrive_url: string | null;
+  excerpt: string;
+  is_published: boolean;
+}
+
+export type GalleryMediaType = "photo" | "video";
+
+export interface GalleryItemRecord {
+  id: string;
+  media_type: GalleryMediaType;
+  title: string;
+  caption: string | null;
+  alt_text: string;
+  media_asset_id: string | null;
+  photo_url: string | null;
+  external_folder_url: string | null;
+  instagram_video_url: string | null;
+  team_id: string | null;
+  team_name: string | null;
+  captured_date: string;
+  display_order: number;
+  is_published: boolean;
+}
+
+export interface ActivityRecord {
+  id: string;
+  slug: string;
+  title: string;
+  activity_date: string;
+  cover_image_id: string | null;
+  image_url: string;
+  image_alt: string;
+  summary: string;
+  description: string;
+  team_id: string | null;
+  team_name: string | null;
+  is_published: boolean;
+}
+
+export interface AnnouncementRecord {
+  id: string;
+  title: string;
+  announced_date: string;
+  description: string;
+  is_new: boolean;
+  team_id: string | null;
+  team_name: string | null;
+  is_published: boolean;
+}
+
+export interface MediaAssetRecord {
+  id: string;
+  r2_key: string;
+  public_url: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  width: number | null;
+  height: number | null;
+  alt_text: string;
+  module: "teams" | "activities" | "gallery" | "general";
+  uploaded_by: string | null;
+  created_at: string;
+}

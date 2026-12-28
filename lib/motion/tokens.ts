@@ -27,6 +27,8 @@ export const MOTION_SPRINGS = {
   igCorner: { type: "spring" as const, stiffness: 300, damping: 30 },
   navDot: { type: "spring" as const, stiffness: 380, damping: 32 },
   knob: { type: "spring" as const, stiffness: 340, damping: 28 },
+  tap: { type: "spring" as const, stiffness: 520, damping: 28 },
+  banner: { type: "spring" as const, stiffness: 320, damping: 28 },
 } as const;
 
 export const MOTION_STAGGER = {
