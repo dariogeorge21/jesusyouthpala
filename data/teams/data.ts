@@ -1,5 +1,4 @@
 import { TEAM_DATA as CAMPUS_TEAM } from "./campus-team/data";
-import { TEAM_DATA as FORMATION_TEAM } from "./formation-team/data";
 import { TEAM_DATA as INTERCESSION_TEAM } from "./intercession-team/data";
 import { TEAM_DATA as MISSION_TEAM } from "./mission-team/data";
 import { TEAM_DATA as MUSIC_TEAM } from "./music-team/data";
@@ -15,7 +14,6 @@ export const ALL_TEAMS: TeamPageData[] = [
   TEENS_TEAM,
   MUSIC_TEAM,
   INTERCESSION_TEAM,
-  FORMATION_TEAM,
   MISSION_TEAM,
 ];
 
@@ -30,7 +28,6 @@ const DEFAULT_TINT_BY_SLUG: Record<string, string> = {
   "teens-team": "glass-tint-4",
   "music-team": "glass-tint-5",
   "intercession-team": "glass-tint-1",
-  "formation-team": "glass-tint-2",
   "mission-team": "glass-tint-5",
 };
 
@@ -47,8 +44,6 @@ const DEFAULT_CARD_DESCRIPTION_BY_SLUG: Record<string, string> = {
     "Leading the community in praise, worship, and liturgical music at gatherings, retreats, and zonal nights.",
   "intercession-team":
     "Holding the zone, its events, and every submitted prayer intention in faithful adoration and intercession.",
-  "formation-team":
-    "Preparing talks, catechesis, and discipleship tracks to help young people grow in Scripture and Church teaching.",
   "mission-team":
     "Organising outreach visits, mercy works, and missionary initiatives across villages and neighbouring regions.",
 };
