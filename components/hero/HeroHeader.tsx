@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -372,6 +373,14 @@ export function HeroHeader() {
           </ul>
         </nav>
 
+        {/* Desktop subtle CMS Login link in header only */}
+        <Link
+          href="/login"
+          className="hidden lg:inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full border border-primary/25 bg-warm-off-white/70 font-label text-label-xs uppercase text-on-surface hover:bg-primary hover:text-on-primary transition-colors shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span>Login</span>
+        </Link>
+
         {/* Mobile hairline-framed menu button (44px target, two-line hairline icon) */}
         <button
           ref={menuBtnRef}
@@ -468,7 +477,7 @@ export function HeroHeader() {
             </nav>
 
             {/* Overlay Footer */}
-            <div className="border-t border-primary/25 pt-4 flex items-center justify-between">
+            <div className="border-t border-primary/25 pt-4 flex items-center justify-between gap-4">
               <a
                 href="https://instagram.com/jesusyouthpala"
                 target="_blank"
@@ -478,8 +487,16 @@ export function HeroHeader() {
                 <span>Instagram</span>
                 <span aria-hidden="true">↗</span>
               </a>
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-full border border-primary/30 font-label text-label-xs uppercase text-on-surface"
+              >
+                <span>Login</span>
+                <span aria-hidden="true">↗</span>
+              </Link>
               <span className="font-meta text-meta-sm text-on-surface-muted">
-                Pala, Kerala
+                Pala, Kottayam, Kerala
               </span>
             </div>
           </motion.div>
