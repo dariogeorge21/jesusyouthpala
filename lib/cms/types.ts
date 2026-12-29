@@ -69,6 +69,8 @@ export interface GatheringRecord {
   team_id: string | null;
   team_name: string | null;
   team_slug: string | null;
+  group_id: string | null;
+  group_name: string | null;
   conducted_by: string;
   contact_person_name: string;
   contact_phone: string;

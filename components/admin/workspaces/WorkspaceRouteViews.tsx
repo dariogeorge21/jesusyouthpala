@@ -110,6 +110,8 @@ async function WorkspaceGatheringsContent({
       <GatheringsManager
         initialGatherings={data.gatherings}
         allowedTeams={data.allowedTeams}
+        teamGroups={data.teamGroups}
+        teamMembers={data.teamMembers}
         isSuperAdmin={data.isCouncilScope}
       />
     </CmsContentCrossfade>

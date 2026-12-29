@@ -229,7 +229,11 @@ export const TeamUpsertSchema = z
 export const GatheringUpsertSchema = z
   .object({
     id: z.string().uuid().optional(),
-    title: z.string().trim().min(2).max(180),
+    title: z
+      .string()
+      .trim()
+      .min(2, "Title must be at least 2 characters.")
+      .max(180, "Title cannot exceed 180 characters."),
     recurrence_type: z.enum(["recurring", "dedicated"]),
     day_of_week: z.coerce.number().int().min(0).max(6).nullable().optional(),
     specific_date: z
@@ -240,14 +244,49 @@ export const GatheringUpsertSchema = z
       .or(z.literal("")),
     from_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Invalid start time"),
     to_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Invalid end time"),
-    location_name: z.string().trim().min(2).max(160),
+    location_name: z
+      .string()
+      .trim()
+      .min(2, "Location name must be at least 2 characters.")
+      .max(160, "Location name cannot exceed 160 characters."),
     directions_query: z.string().trim().max(240).nullable().optional(),
     team_id: z.string().uuid().nullable().optional().or(z.literal("")),
-    conducted_by: z.string().trim().min(2).max(140),
-    contact_person_name: z.string().trim().min(2).max(120),
-    contact_phone: z.string().trim().min(6).max(32),
-    special_note: z.string().trim().max(300).nullable().optional(),
-    cancelled_note: z.string().trim().max(300).nullable().optional(),
+    group_id: z.string().uuid().nullable().optional().or(z.literal("")),
+    conducted_by: z
+      .string()
+      .trim()
+      .min(2, "Conducted by must be at least 2 characters.")
+      .max(140, "Conducted by cannot exceed 140 characters."),
+    contact_person_name: z
+      .string()
+      .trim()
+      .min(2, "Contact person name must be at least 2 characters.")
+      .max(120, "Contact person name cannot exceed 120 characters."),
+    contact_phone: z
+      .string()
+      .trim()
+      .min(7, "Contact phone must be at least 7 characters.")
+      .max(32, "Contact phone cannot exceed 32 characters.")
+      .regex(
+        /^[+\d\s\-()]{7,32}$/,
+        "Enter a valid phone number (digits, +, spaces, hyphens, or parentheses)."
+      )
+      .refine(
+        (val) => val.replace(/\D/g, "").length >= 7,
+        "Contact phone must contain at least 7 digits."
+      ),
+    special_note: z
+      .string()
+      .trim()
+      .max(300, "Special note cannot exceed 300 characters.")
+      .nullable()
+      .optional(),
+    cancelled_note: z
+      .string()
+      .trim()
+      .max(300, "Cancelled note cannot exceed 300 characters.")
+      .nullable()
+      .optional(),
     is_featured: z.boolean().default(false),
     is_published: z.boolean().default(true),
   })
@@ -266,6 +305,20 @@ export const GatheringUpsertSchema = z
         path: ["specific_date"],
         message: "Select a date for dedicated gatherings.",
       });
+    } else {
+      const [y, m, d] = val.specific_date.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (
+        dt.getUTCFullYear() !== y ||
+        dt.getUTCMonth() !== m - 1 ||
+        dt.getUTCDate() !== d
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["specific_date"],
+          message: "Enter a valid calendar date.",
+        });
+      }
     }
 
     if (val.to_time <= val.from_time) {

@@ -636,6 +636,7 @@ CREATE TABLE IF NOT EXISTS public.gatherings (
   location_name TEXT NOT NULL,
   directions_query TEXT,
   team_id UUID REFERENCES public.teams(id) ON DELETE SET NULL,
+  group_id UUID REFERENCES public.team_groups(id) ON DELETE SET NULL,
   conducted_by TEXT NOT NULL,
   contact_person_name TEXT NOT NULL,
   contact_phone TEXT NOT NULL,

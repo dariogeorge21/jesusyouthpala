@@ -428,28 +428,87 @@ export async function loadWorkspaceGatheringsPageData(ctx: WorkspaceContext) {
       `
       id, title, recurrence_type, day_of_week, specific_date,
       from_time, to_time, location_name, directions_query,
-      team_id, conducted_by, contact_person_name, contact_phone,
+      team_id, group_id, conducted_by, contact_person_name, contact_phone,
       special_note, cancelled_note, is_featured, is_published,
-      teams:team_id ( name, slug )
+      teams:team_id ( name, slug ),
+      team_groups:group_id ( name )
     `
     )
     .order("from_time", { ascending: true });
+
+  let groupsQuery = supabase
+    .from("team_groups")
+    .select("id, team_id, name, display_order")
+    .order("display_order", { ascending: true });
+
+  let membersQuery = supabase
+    .from("team_members")
+    .select("id, team_id, group_id, full_name, role_label, phone_display, is_active")
+    .eq("is_active", true)
+    .order("display_order", { ascending: true });
 
   if (!ctx.isCouncil) {
     const scopedId =
       ctx.team?.id ?? "00000000-0000-0000-0000-000000000000";
     teamsQuery = teamsQuery.eq("id", scopedId);
     gatheringsQuery = gatheringsQuery.eq("team_id", scopedId);
+    groupsQuery = groupsQuery.eq("team_id", scopedId);
+    membersQuery = membersQuery.eq("team_id", scopedId);
   }
 
-  const [{ data: teamRows }, { data: gatheringRows }] = await Promise.all([
+  const [
+    { data: teamRows },
+    { data: gatheringRows },
+    { data: groupRows },
+    { data: memberRows },
+  ] = await Promise.all([
     teamsQuery,
     gatheringsQuery,
+    groupsQuery,
+    membersQuery,
   ]);
 
   const allowedTeams: Pick<TeamRecord, "id" | "name">[] = teamRows ?? [];
+  const teamGroups = (groupRows ?? []).map((g) => ({
+    id: g.id as string,
+    team_id: g.team_id as string,
+    name: g.name as string,
+  }));
+
+  const teamMembers: Array<{
+    id: string;
+    team_id: string;
+    group_id: string | null;
+    full_name: string;
+    role_label: string;
+    phone_display: string | null;
+  }> = (memberRows ?? []).map((m) => ({
+    id: m.id as string,
+    team_id: m.team_id as string,
+    group_id: (m.group_id as string | null) ?? null,
+    full_name: m.full_name as string,
+    role_label: m.role_label as string,
+    phone_display: (m.phone_display as string | null) ?? null,
+  }));
+
+  for (const t of teamRows ?? []) {
+    if (t.coordinator_name) {
+      teamMembers.unshift({
+        id: `team-coord-${t.id}`,
+        team_id: t.id,
+        group_id: null,
+        full_name: t.coordinator_name,
+        role_label: "Coordinator",
+        phone_display: t.coordinator_phone ?? null,
+      });
+    }
+  }
+
   const gatherings: GatheringRecord[] = (gatheringRows ?? []).map((row) => {
     const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
+    const group = Array.isArray(row.team_groups)
+      ? row.team_groups[0]
+      : row.team_groups;
     return {
       id: row.id,
       title: row.title,
@@ -463,6 +522,8 @@ export async function loadWorkspaceGatheringsPageData(ctx: WorkspaceContext) {
       team_id: row.team_id,
       team_name: team?.name ?? null,
       team_slug: team?.slug ?? null,
+      group_id: row.group_id ?? null,
+      group_name: group?.name ?? null,
       conducted_by: row.conducted_by,
       contact_person_name: row.contact_person_name,
       contact_phone: row.contact_phone,
@@ -476,6 +537,8 @@ export async function loadWorkspaceGatheringsPageData(ctx: WorkspaceContext) {
   return {
     gatherings,
     allowedTeams,
+    teamGroups,
+    teamMembers,
     isCouncilScope: ctx.isCouncil && ctx.permissions.isSuper,
   };
 }

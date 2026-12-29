@@ -519,6 +519,7 @@ export async function upsertGatheringAction(
     }
 
     const teamId = parsed.data.team_id || null;
+    const groupId = teamId ? parsed.data.group_id || null : null;
     if (!isSuperAdmin(session) && !canAccessTeamModule(session, teamId, "calendar")) {
       return {
         ok: false,
@@ -527,6 +528,33 @@ export async function upsertGatheringAction(
     }
 
     const admin = createAdminSupabaseClient();
+
+    if (teamId) {
+      const { data: teamExists } = await admin
+        .from("teams")
+        .select("id")
+        .eq("id", teamId)
+        .maybeSingle();
+      if (!teamExists) {
+        return { ok: false, error: "Selected ministry / team does not exist." };
+      }
+
+      if (groupId) {
+        const { data: groupMatch } = await admin
+          .from("team_groups")
+          .select("id")
+          .eq("id", groupId)
+          .eq("team_id", teamId)
+          .maybeSingle();
+        if (!groupMatch) {
+          return {
+            ok: false,
+            error: "Selected sub-team does not belong to the chosen ministry / team.",
+          };
+        }
+      }
+    }
+
     const payload = {
       title: parsed.data.title,
       recurrence_type: parsed.data.recurrence_type,
@@ -543,6 +571,7 @@ export async function upsertGatheringAction(
       location_name: parsed.data.location_name,
       directions_query: parsed.data.directions_query || null,
       team_id: teamId,
+      group_id: groupId,
       conducted_by: parsed.data.conducted_by,
       contact_person_name: parsed.data.contact_person_name,
       contact_phone: parsed.data.contact_phone,
