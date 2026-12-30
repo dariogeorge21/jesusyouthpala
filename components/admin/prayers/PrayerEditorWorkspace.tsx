@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { CmsActionButton } from "@/components/admin/CmsUiPrimitives";
+import { SquashToggleTrack } from "@/components/ui/SquashToggle";
 import { PrayerContentRenderer } from "@/components/prayer/PrayerContentRenderer";
 import {
   snapshotElementCenter,
@@ -729,18 +730,12 @@ export function PrayerEditorWorkspace({
                           : "Hidden from visitors until published."}
                       </p>
                     </div>
-                    <span
-                      aria-hidden="true"
-                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                        isPublished ? "bg-emerald-700" : "bg-amber-300"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                          isPublished ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </span>
+                    <SquashToggleTrack
+                      checked={isPublished}
+                      size="md"
+                      tone="emerald"
+                      offClassName="border-amber-600/35 bg-amber-300"
+                    />
                   </button>
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CmsActionButton } from "@/components/admin/CmsUiPrimitives";
+import { SquashToggleTrack } from "@/components/ui/SquashToggle";
 import {
   format12hLabel,
   formatReadableDate,
@@ -1180,20 +1181,12 @@ export function GatheringWizard({
                       : "Shown only in the full Gatherings Calendar."}
                   </p>
                 </div>
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 ${
-                    form.isFeatured
-                      ? "border-primary bg-primary"
-                      : "border-primary/25 bg-[#E7DED4]"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
-                      form.isFeatured ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </span>
+                <SquashToggleTrack
+                  checked={form.isFeatured}
+                  size="lg"
+                  tone="primary"
+                  offClassName="border-primary/25 bg-[#E7DED4]"
+                />
               </button>
 
               {/* Published Toggle */}
@@ -1229,20 +1222,12 @@ export function GatheringWizard({
                       : "Saved as draft — hidden from public visitors."}
                   </p>
                 </div>
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 ${
-                    form.isPublished
-                      ? "border-emerald-700 bg-emerald-700"
-                      : "border-amber-800/40 bg-amber-200"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
-                      form.isPublished ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </span>
+                <SquashToggleTrack
+                  checked={form.isPublished}
+                  size="lg"
+                  tone="emerald"
+                  offClassName="border-amber-800/40 bg-amber-200"
+                />
               </button>
             </div>
           </div>

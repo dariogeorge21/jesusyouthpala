@@ -13,6 +13,7 @@ import {
   CmsFeedbackBanner,
   type CmsFeedbackState,
 } from "@/components/admin/CmsUiPrimitives";
+import { SquashToggleTrack } from "@/components/ui/SquashToggle";
 import {
   PrayerRequestItem,
   type PrayerItemPendingState,
@@ -452,16 +453,13 @@ export function PrayerCornerManager({
                   const origin = snapshotElementCenter(e.currentTarget);
                   void handleSaveSettings(!rosaryEnabled, origin);
                 }}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                  rosaryEnabled
-                    ? "border-primary bg-primary"
-                    : "border-primary/25 bg-primary/15"
-                }`}
+                className="shrink-0 rounded-full cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <span
-                  className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                    rosaryEnabled ? "translate-x-6" : "translate-x-1"
-                  }`}
+                <SquashToggleTrack
+                  checked={rosaryEnabled}
+                  size="lg"
+                  tone="primary"
+                  offClassName="border-primary/25 bg-primary/15"
                 />
               </button>
             </div>

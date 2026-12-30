@@ -11,6 +11,7 @@ import {
   upsertTeamAction,
 } from "@/app/(admin)/actions";
 import { SilkReorderGrid } from "@/components/admin/SilkReorderGrid";
+import { SquashToggleTrack } from "@/components/ui/SquashToggle";
 import {
   CmsActionButton,
   CmsFeedbackBanner,
@@ -40,7 +41,6 @@ import {
 } from "@/lib/cms/ministries";
 import type { TeamRecord, TeamType } from "@/lib/cms/types";
 import { TEAM_FORM_RULES } from "@/lib/cms/validation";
-import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 const SURFACE_TINT_OPTIONS = [
   {
@@ -143,7 +143,6 @@ function validateTeamFields(values: {
 
 export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
   const router = useRouter();
-  const { prefersReducedMotion } = useMotionPrefs();
   const formRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const ministryMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1267,18 +1266,13 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
                       snapshotElementCenter(e.currentTarget)
                     );
                   }}
-                  className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border p-1 transition-colors cursor-pointer ${
-                    isActive
-                      ? "bg-primary border-primary"
-                      : "bg-warm-sand border-primary/30"
-                  }`}
+                  className="shrink-0 rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <motion.span
-                    layout={!prefersReducedMotion}
-                    transition={{ type: "spring", stiffness: 520, damping: 32 }}
-                    className={`inline-block h-6 w-6 rounded-full shadow-sm ${
-                      isActive ? "ml-auto bg-soft-white" : "mr-auto bg-primary/70"
-                    }`}
+                  <SquashToggleTrack
+                    checked={isActive}
+                    size="lg"
+                    tone="primary"
+                    offClassName="bg-warm-sand border-primary/30"
                   />
                 </button>
               </div>
