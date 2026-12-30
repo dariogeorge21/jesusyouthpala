@@ -20,6 +20,13 @@ import {
   OFFICIAL_MINISTRY_KEYS,
 } from "../lib/cms/ministries";
 import {
+  applyDeleteOrder,
+  applyInsertOrder,
+  applyMoveOrder,
+  applyScopedOrderMutation,
+  clampOrderPosition,
+} from "../lib/cms/ordering";
+import {
   GalleryUpsertSchema,
   GatheringUpsertSchema,
   PrayerUpsertSchema,
@@ -409,4 +416,164 @@ test("Divided workspaces map routes, isolate team access, and redirect legacy pa
   assert.equal(campusPerms.canTeams, false);
   assert.equal(campusPerms.canUsers, false);
   assert.equal(campusPerms.canPrayers, false);
+});
+
+test("Ordering system shifts positions sequentially on insert, move, delete, and scoped changes", () => {
+  const base = [
+    { id: "a", display_order: 1 },
+    { id: "b", display_order: 2 },
+    { id: "c", display_order: 3 },
+  ];
+
+  // 1. Insert at first position
+  const insertFirst = applyInsertOrder(base, { id: "new1", display_order: 1 }, 1);
+  assert.deepEqual(
+    insertFirst.map((x) => [x.id, x.display_order]),
+    [
+      ["new1", 1],
+      ["a", 2],
+      ["b", 3],
+      ["c", 4],
+    ]
+  );
+
+  // 2. Insert in middle (position 3)
+  const insertMid = applyInsertOrder(
+    [
+      { id: "a", display_order: 1 },
+      { id: "b", display_order: 2 },
+      { id: "c", display_order: 3 },
+      { id: "d", display_order: 4 },
+    ],
+    { id: "x", display_order: 3 },
+    3
+  );
+  assert.deepEqual(
+    insertMid.map((x) => [x.id, x.display_order]),
+    [
+      ["a", 1],
+      ["b", 2],
+      ["x", 3],
+      ["c", 4],
+      ["d", 5],
+    ]
+  );
+
+  // 3. Insert at end and out-of-range clamping
+  const insertEnd = applyInsertOrder(base, { id: "z", display_order: 999 }, 999);
+  assert.deepEqual(
+    insertEnd.map((x) => [x.id, x.display_order]),
+    [
+      ["a", 1],
+      ["b", 2],
+      ["c", 3],
+      ["z", 4],
+    ]
+  );
+  assert.equal(clampOrderPosition(0, 5), 1);
+  assert.equal(clampOrderPosition(-10, 5), 1);
+  assert.equal(clampOrderPosition(99, 5), 5);
+  assert.equal(clampOrderPosition(undefined, 5), 5);
+
+  // 4 & 6. Move up: D from 4 -> 2 (A, B, C, D => A, D, B, C)
+  const four = [
+    { id: "a", display_order: 1 },
+    { id: "b", display_order: 2 },
+    { id: "c", display_order: 3 },
+    { id: "d", display_order: 4 },
+  ];
+  const moveUp = applyMoveOrder(four, { id: "d", display_order: 2 }, 2);
+  assert.deepEqual(
+    moveUp.map((x) => [x.id, x.display_order]),
+    [
+      ["a", 1],
+      ["d", 2],
+      ["b", 3],
+      ["c", 4],
+    ]
+  );
+
+  // 5 & 6. Move down: B from 2 -> 4 (A, B, C, D => A, C, D, B)
+  const moveDown = applyMoveOrder(four, { id: "b", display_order: 4 }, 4);
+  assert.deepEqual(
+    moveDown.map((x) => [x.id, x.display_order]),
+    [
+      ["a", 1],
+      ["c", 2],
+      ["d", 3],
+      ["b", 4],
+    ]
+  );
+
+  // Move last -> first, and first -> last
+  assert.deepEqual(
+    applyMoveOrder(four, { id: "d", display_order: 1 }, 1).map((x) => x.id),
+    ["d", "a", "b", "c"]
+  );
+  assert.deepEqual(
+    applyMoveOrder(four, { id: "a", display_order: 4 }, 4).map((x) => x.id),
+    ["b", "c", "d", "a"]
+  );
+
+  // 7. Delete first, middle, and last items
+  assert.deepEqual(
+    applyDeleteOrder(four, "a").map((x) => [x.id, x.display_order]),
+    [
+      ["b", 1],
+      ["c", 2],
+      ["d", 3],
+    ]
+  );
+  assert.deepEqual(
+    applyDeleteOrder(four, "b").map((x) => [x.id, x.display_order]),
+    [
+      ["a", 1],
+      ["c", 2],
+      ["d", 3],
+    ]
+  );
+  assert.deepEqual(
+    applyDeleteOrder(four, "d").map((x) => [x.id, x.display_order]),
+    [
+      ["a", 1],
+      ["b", 2],
+      ["c", 3],
+    ]
+  );
+
+  // 8 & 9. Scoped independence: mutating team-1 does not affect team-2
+  const multiScope = [
+    { id: "t1-a", team_id: "t1", display_order: 1 },
+    { id: "t1-b", team_id: "t1", display_order: 2 },
+    { id: "t2-a", team_id: "t2", display_order: 1 },
+    { id: "t2-b", team_id: "t2", display_order: 2 },
+  ];
+  const afterT1Insert = applyScopedOrderMutation(
+    multiScope,
+    (item) => item.team_id === "t1",
+    {
+      type: "upsert",
+      item: { id: "t1-new", team_id: "t1", display_order: 1 },
+      requestedOrder: 1,
+    }
+  );
+  assert.deepEqual(
+    afterT1Insert
+      .filter((x) => x.team_id === "t1")
+      .map((x) => [x.id, x.display_order]),
+    [
+      ["t1-new", 1],
+      ["t1-a", 2],
+      ["t1-b", 3],
+    ]
+  );
+  assert.deepEqual(
+    afterT1Insert
+      .filter((x) => x.team_id === "t2")
+      .map((x) => [x.id, x.display_order]),
+    [
+      ["t2-a", 1],
+      ["t2-b", 2],
+    ]
+  );
 });

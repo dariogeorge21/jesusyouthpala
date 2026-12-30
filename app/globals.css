@@ -1504,6 +1504,158 @@ body {
   animation: cmsInvalidShimmer 0.65s ease-in-out 2;
 }
 
+/* ---------------------------------------------------------
+   Admin Gallery — Responsive Instagram Embed Preview
+   --------------------------------------------------------- */
+.ig-preview-shell,
+.ig-preview-shell * {
+  box-sizing: border-box;
+}
+
+.ig-preview-shell {
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(111, 78, 55, 0.2);
+  background-color: rgba(250, 247, 242, 0.72);
+  padding: 0.75rem;
+}
+
+.ig-preview-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(111, 78, 55, 0.14);
+  background-color: #ffffff;
+  padding: 0.625rem 0 0;
+}
+
+.ig-preview-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  padding: 0 0.75rem 0.625rem;
+}
+
+.ig-preview-frame-outer {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ig-preview-frame-box {
+  position: relative;
+  overflow: hidden;
+  background-color: #ffffff;
+  border: 0;
+  box-shadow: 0 -1px 0 0 rgba(111, 78, 55, 0.1);
+}
+
+.ig-preview-iframe {
+  display: block;
+  border: 0;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.ig-preview-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.875rem;
+}
+
+/* Mobile (320px - 767px): reclaim nested padding so the Reel fills the screen cleanly */
+@media (max-width: 767px) {
+  .ig-preview-shell {
+    margin-inline: -0.5rem;
+    width: calc(100% + 1rem);
+    padding: 0.75rem 0.5rem;
+    border-radius: 0.75rem;
+  }
+
+  .ig-preview-card {
+    padding-top: 0.625rem;
+    border-radius: 0.625rem;
+  }
+
+  .ig-preview-card-header {
+    padding: 0 0.625rem 0.5rem;
+  }
+}
+
+/* Tablet (768px - 1023px): balanced padding and centered 400px card */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ig-preview-shell {
+    padding: 1.125rem;
+  }
+
+  .ig-preview-card {
+    max-width: 440px;
+    padding: 0.75rem 0.75rem 0.75rem;
+  }
+
+  .ig-preview-card-header {
+    padding: 0 0.125rem 0.625rem;
+  }
+
+  .ig-preview-frame-box {
+    border-radius: 0.625rem;
+    border: 0;
+    box-shadow: 0 0 0 1px rgba(111, 78, 55, 0.12);
+  }
+
+  .ig-preview-fallback {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem;
+  }
+}
+
+/* Desktop (1024px+): spacious shell with tight centered 400px Reel card (no excess whitespace) */
+@media (min-width: 1024px) {
+  .ig-preview-shell {
+    padding: 1.25rem;
+  }
+
+  .ig-preview-card {
+    max-width: 432px;
+    padding: 0.875rem;
+    box-shadow: 0 6px 20px -12px rgba(69, 42, 22, 0.16);
+  }
+
+  .ig-preview-card--fallback {
+    max-width: 100%;
+  }
+
+  .ig-preview-card-header {
+    padding: 0 0.125rem 0.75rem;
+  }
+
+  .ig-preview-frame-box {
+    border-radius: 0.625rem;
+    border: 0;
+    box-shadow: 0 0 0 1px rgba(111, 78, 55, 0.12);
+  }
+
+  .ig-preview-fallback {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cms-btn-press {
     transition: none;

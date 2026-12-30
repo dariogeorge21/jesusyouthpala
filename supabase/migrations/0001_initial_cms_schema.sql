@@ -1232,3 +1232,119 @@ GRANT EXECUTE ON FUNCTION
   public.has_team_module_access(UUID, TEXT),
   public.can_manage_prayer_modules(TEXT)
 TO authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 14. TRANSACTIONAL DISPLAY ORDER REBALANCING RPC
+-- Serializes concurrent inserts/reorders/deletes per scope using advisory locks
+-- so sequential 1..N ordering is guaranteed without duplicates or gaps.
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.cms_rebalance_order(
+  p_table TEXT,
+  p_target_id UUID,
+  p_requested_order INTEGER DEFAULT NULL,
+  p_mode TEXT DEFAULT 'upsert',
+  p_team_id UUID DEFAULT NULL,
+  p_group_id UUID DEFAULT NULL
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_lock_key TEXT;
+  v_ids UUID[];
+  v_count INTEGER;
+  v_pos INTEGER;
+  v_final_ids UUID[];
+BEGIN
+  IF p_table NOT IN ('teams', 'team_groups', 'team_members', 'prayers', 'gallery_items') THEN
+    RAISE EXCEPTION 'Unsupported ordering table: %', p_table;
+  END IF;
+
+  IF p_mode NOT IN ('upsert', 'delete') THEN
+    RAISE EXCEPTION 'Unsupported ordering mode: %', p_mode;
+  END IF;
+
+  v_lock_key := CASE p_table
+    WHEN 'teams' THEN 'teams:global'
+    WHEN 'prayers' THEN 'prayers:global'
+    WHEN 'gallery_items' THEN 'gallery_items:global'
+    WHEN 'team_groups' THEN 'team_groups:' || COALESCE(p_team_id::text, '')
+    WHEN 'team_members' THEN 'team_members:' || COALESCE(p_team_id::text, '') || ':' || COALESCE(p_group_id::text, 'parent')
+  END;
+
+  PERFORM pg_advisory_xact_lock(hashtext(v_lock_key));
+
+  IF p_table = 'teams' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.teams WHERE id <> p_target_id;
+  ELSIF p_table = 'prayers' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.prayers WHERE id <> p_target_id;
+  ELSIF p_table = 'gallery_items' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.gallery_items WHERE id <> p_target_id;
+  ELSIF p_table = 'team_groups' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.team_groups WHERE team_id = p_team_id AND id <> p_target_id;
+  ELSIF p_table = 'team_members' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.team_members
+    WHERE team_id = p_team_id
+      AND group_id IS NOT DISTINCT FROM p_group_id
+      AND id <> p_target_id;
+  END IF;
+
+  v_count := COALESCE(array_length(v_ids, 1), 0);
+
+  IF p_mode = 'delete' THEN
+    v_final_ids := v_ids;
+    v_pos := 0;
+  ELSE
+    v_pos := GREATEST(1, LEAST(COALESCE(p_requested_order, v_count + 1), v_count + 1));
+    IF v_count = 0 THEN
+      v_final_ids := ARRAY[p_target_id];
+    ELSIF v_pos <= 1 THEN
+      v_final_ids := array_prepend(p_target_id, v_ids);
+    ELSIF v_pos > v_count THEN
+      v_final_ids := array_append(v_ids, p_target_id);
+    ELSE
+      v_final_ids := v_ids[1 : v_pos - 1] || p_target_id || v_ids[v_pos : v_count];
+    END IF;
+  END IF;
+
+  IF COALESCE(array_length(v_final_ids, 1), 0) > 0 THEN
+    IF p_table = 'teams' THEN
+      UPDATE public.teams t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'prayers' THEN
+      UPDATE public.prayers t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'gallery_items' THEN
+      UPDATE public.gallery_items t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'team_groups' THEN
+      UPDATE public.team_groups t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'team_members' THEN
+      UPDATE public.team_members t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    END IF;
+  END IF;
+
+  RETURN v_pos;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.cms_rebalance_order(TEXT, UUID, INTEGER, TEXT, UUID, UUID) TO service_role;

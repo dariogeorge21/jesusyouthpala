@@ -514,6 +514,9 @@ export function R2ImageUploader({
   };
 
   const activePreviewUrl = staged?.previewUrl ?? currentImageUrl ?? null;
+  const hasUploadError = Boolean(errorMsg || uploadBlocked);
+  const hasUploadSuccess =
+    !hasUploadError && !uploading && Boolean(lastFileInfo || staged);
 
   return (
     <div ref={uploadContainerRef} className="space-y-3">
@@ -547,12 +550,14 @@ export function R2ImageUploader({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`rounded-2xl border-2 border-dashed p-5 transition-colors ${
-          uploadBlocked
-            ? "border-red-700/35 bg-red-50/40"
+        className={`rounded-2xl border-2 border-dashed p-5 transition-all duration-200 ${
+          hasUploadError
+            ? "border-red-600/60 bg-red-50/55 ring-1 ring-red-600/15"
             : dragging
               ? "border-primary bg-warm-sand/60"
-              : "border-primary/25 bg-warm-sand/20 hover:border-primary/45 hover:bg-warm-sand/35"
+              : hasUploadSuccess
+                ? "border-emerald-600/60 bg-emerald-50/55 ring-1 ring-emerald-600/15"
+                : "border-primary/25 bg-warm-sand/20 hover:border-primary/45 hover:bg-warm-sand/35"
         }`}
       >
         <input
@@ -567,7 +572,15 @@ export function R2ImageUploader({
         <div className="space-y-3.5">
           <div className="flex items-start sm:items-center gap-3.5">
             {activePreviewUrl ? (
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-primary/20 bg-soft-white shrink-0">
+              <div
+                className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border bg-soft-white shrink-0 transition-colors ${
+                  hasUploadError
+                    ? "border-red-500/50"
+                    : hasUploadSuccess
+                      ? "border-emerald-600/50"
+                      : "border-primary/20"
+                }`}
+              >
                 {staged?.previewUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -619,9 +632,10 @@ export function R2ImageUploader({
                 {formatBytes(maxSingle)} · File name ≤{" "}
                 {UPLOAD_VALIDATION_RULES.fileNameMax} chars
               </p>
-              {lastFileInfo && (
-                <p className="text-[11px] text-emerald-800 font-medium break-words">
-                  {lastFileInfo}
+              {lastFileInfo && !hasUploadError && (
+                <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-100/75 px-2.5 py-0.5 text-[11px] font-medium text-emerald-900 break-words">
+                  <span aria-hidden="true">✓</span>
+                  <span>{lastFileInfo}</span>
                 </p>
               )}
             </div>
@@ -650,6 +664,8 @@ export function R2ImageUploader({
                 type="button"
                 onClick={() => {
                   clearStaged();
+                  setLastFileInfo(null);
+                  setErrorMsg(null);
                   onClear?.();
                 }}
                 className="cms-btn-press rounded-xl border border-primary/25 bg-soft-white px-3 py-2 font-label text-label-xs uppercase text-on-surface-muted hover:text-on-surface cursor-pointer"

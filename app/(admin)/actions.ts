@@ -15,6 +15,7 @@ import {
 import { getWorkspaceBasePath } from "@/lib/auth/workspaces";
 import { CMS_CACHE_TAGS, invalidateCmsTags } from "@/lib/cms/cache";
 import { getOfficialMinistryByKey } from "@/lib/cms/ministries";
+import { rebalanceOrderInDb } from "@/lib/cms/server-ordering";
 import {
   ActivityUpsertSchema,
   AnnouncementUpsertSchema,
@@ -109,16 +110,32 @@ async function syncTeamCoordinatorMember(params: {
       .update(memberPayload)
       .eq("id", existing.id);
   } else {
-    await admin.from("team_members").insert({
-      team_id: teamId,
-      group_id: null,
-      member_tier: "coordinator",
-      role_label: "Coordinator",
-      ...memberPayload,
-      display_order: 1,
-      is_active: true,
-      created_by: actorId,
-    });
+    const { data: insertedCoord } = await admin
+      .from("team_members")
+      .insert({
+        team_id: teamId,
+        group_id: null,
+        member_tier: "coordinator",
+        role_label: "Coordinator",
+        ...memberPayload,
+        display_order: 1,
+        is_active: true,
+        created_by: actorId,
+      })
+      .select("id")
+      .single();
+
+    if (insertedCoord?.id) {
+      await rebalanceOrderInDb({
+        admin,
+        table: "team_members",
+        targetId: insertedCoord.id,
+        requestedOrder: 1,
+        mode: "upsert",
+        teamId,
+        groupId: null,
+      });
+    }
   }
 }
 
@@ -184,6 +201,13 @@ export async function upsertTeamAction(input: unknown): Promise<ActionResult> {
         .update(payload)
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "teams",
+        targetId: parsed.data.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+      });
       if (payload.team_type === "ministry") {
         await syncTeamCoordinatorMember({
           admin,
@@ -208,6 +232,13 @@ export async function upsertTeamAction(input: unknown): Promise<ActionResult> {
         .select("id")
         .single();
       if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "teams",
+        targetId: data.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+      });
       if (payload.team_type === "ministry") {
         await syncTeamCoordinatorMember({
           admin,
@@ -255,6 +286,13 @@ export async function deleteTeamAction(id: string): Promise<ActionResult> {
     const admin = createAdminSupabaseClient();
     const { error } = await admin.from("teams").delete().eq("id", id);
     if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "teams",
+      targetId: id,
+      mode: "delete",
+    });
 
     await writeAuditLog({
       actorId: session.userId,
@@ -310,17 +348,55 @@ export async function upsertTeamGroupAction(
     };
 
     if (parsed.data.id) {
+      const { data: existingGroup } = await admin
+        .from("team_groups")
+        .select("team_id")
+        .eq("id", parsed.data.id)
+        .maybeSingle();
+
       const { error } = await admin
         .from("team_groups")
         .update(payload)
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
-    } else {
-      const { error } = await admin.from("team_groups").insert({
-        ...payload,
-        created_by: session.userId,
+
+      if (existingGroup && existingGroup.team_id !== payload.team_id) {
+        await rebalanceOrderInDb({
+          admin,
+          table: "team_groups",
+          targetId: parsed.data.id,
+          mode: "delete",
+          teamId: existingGroup.team_id,
+        });
+      }
+
+      await rebalanceOrderInDb({
+        admin,
+        table: "team_groups",
+        targetId: parsed.data.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+        teamId: payload.team_id,
       });
+    } else {
+      const { data: insertedGroup, error } = await admin
+        .from("team_groups")
+        .insert({
+          ...payload,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
       if (error) return { ok: false, error: error.message };
+
+      await rebalanceOrderInDb({
+        admin,
+        table: "team_groups",
+        targetId: insertedGroup.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+        teamId: payload.team_id,
+      });
     }
 
     await writeAuditLog({
@@ -361,6 +437,14 @@ export async function deleteTeamGroupAction(id: string): Promise<ActionResult> {
 
     const { error } = await admin.from("team_groups").delete().eq("id", id);
     if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "team_groups",
+      targetId: id,
+      mode: "delete",
+      teamId: existing.team_id,
+    });
 
     invalidateCmsTags([CMS_CACHE_TAGS.teams]);
     revalidatePath("/teams", "layout");
@@ -407,20 +491,24 @@ export async function upsertTeamMemberAction(
     const resolvedGroupId = parsed.data.group_id || null;
 
     let resolvedOrder = parsed.data.display_order;
-    if (!parsed.data.id && !resolvedOrder) {
-      let orderQuery = admin
+    let existingMemberScope: { team_id: string; group_id: string | null } | null =
+      null;
+
+    if (parsed.data.id) {
+      const { data: prev } = await admin
         .from("team_members")
-        .select("display_order")
-        .eq("team_id", parsed.data.team_id)
-        .order("display_order", { ascending: false })
-        .limit(1);
-
-      orderQuery = resolvedGroupId
-        ? orderQuery.eq("group_id", resolvedGroupId)
-        : orderQuery.is("group_id", null);
-
-      const { data: lastRow } = await orderQuery.maybeSingle();
-      resolvedOrder = (lastRow?.display_order ?? 0) + 1;
+        .select("team_id, group_id, display_order")
+        .eq("id", parsed.data.id)
+        .maybeSingle();
+      if (prev) {
+        existingMemberScope = {
+          team_id: prev.team_id,
+          group_id: prev.group_id ?? null,
+        };
+        if (resolvedOrder === undefined) {
+          resolvedOrder = prev.display_order;
+        }
+      }
     }
 
     const basePayload = {
@@ -443,13 +531,52 @@ export async function upsertTeamMemberAction(
         .update(basePayload)
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
-    } else {
-      const { error } = await admin.from("team_members").insert({
-        ...basePayload,
-        display_order: resolvedOrder ?? 1,
-        created_by: session.userId,
+
+      if (
+        existingMemberScope &&
+        (existingMemberScope.team_id !== basePayload.team_id ||
+          existingMemberScope.group_id !== basePayload.group_id)
+      ) {
+        await rebalanceOrderInDb({
+          admin,
+          table: "team_members",
+          targetId: parsed.data.id,
+          mode: "delete",
+          teamId: existingMemberScope.team_id,
+          groupId: existingMemberScope.group_id,
+        });
+      }
+
+      await rebalanceOrderInDb({
+        admin,
+        table: "team_members",
+        targetId: parsed.data.id,
+        requestedOrder: resolvedOrder ?? null,
+        mode: "upsert",
+        teamId: basePayload.team_id,
+        groupId: basePayload.group_id,
       });
+    } else {
+      const { data: insertedMember, error } = await admin
+        .from("team_members")
+        .insert({
+          ...basePayload,
+          display_order: resolvedOrder ?? 1,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
       if (error) return { ok: false, error: error.message };
+
+      await rebalanceOrderInDb({
+        admin,
+        table: "team_members",
+        targetId: insertedMember.id,
+        requestedOrder: resolvedOrder ?? null,
+        mode: "upsert",
+        teamId: basePayload.team_id,
+        groupId: basePayload.group_id,
+      });
     }
 
     await writeAuditLog({
@@ -492,6 +619,15 @@ export async function deleteTeamMemberAction(id: string): Promise<ActionResult> 
 
     const { error } = await admin.from("team_members").delete().eq("id", id);
     if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "team_members",
+      targetId: id,
+      mode: "delete",
+      teamId: existing.team_id,
+      groupId: existing.group_id ?? null,
+    });
 
     invalidateCmsTags([CMS_CACHE_TAGS.teams]);
     revalidatePath("/teams", "layout");
@@ -681,13 +817,23 @@ export async function updatePrayerCornerSettingsAction(
     }
 
     const admin = createAdminSupabaseClient();
+    const updatePayload: {
+      rosary_counter_enabled: boolean;
+      rosary_global_count?: number;
+      updated_by: string;
+      updated_at: string;
+    } = {
+      rosary_counter_enabled: parsed.data.rosary_counter_enabled,
+      updated_by: session.userId,
+      updated_at: new Date().toISOString(),
+    };
+    if (parsed.data.rosary_global_count !== undefined) {
+      updatePayload.rosary_global_count = parsed.data.rosary_global_count;
+    }
+
     const { error } = await admin
       .from("prayer_corner_settings")
-      .update({
-        rosary_counter_enabled: parsed.data.rosary_counter_enabled,
-        updated_by: session.userId,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq("id", 1);
 
     if (error) return { ok: false, error: error.message };
@@ -829,12 +975,30 @@ export async function upsertPrayerAction(input: unknown): Promise<ActionResult> 
         .update(payload)
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
-    } else {
-      const { error } = await admin.from("prayers").insert({
-        ...payload,
-        created_by: session.userId,
+      await rebalanceOrderInDb({
+        admin,
+        table: "prayers",
+        targetId: parsed.data.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
       });
+    } else {
+      const { data: insertedPrayer, error } = await admin
+        .from("prayers")
+        .insert({
+          ...payload,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
       if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "prayers",
+        targetId: insertedPrayer.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+      });
     }
 
     await writeAuditLog({
@@ -864,6 +1028,13 @@ export async function deletePrayerAction(id: string): Promise<ActionResult> {
     const admin = createAdminSupabaseClient();
     const { error } = await admin.from("prayers").delete().eq("id", id);
     if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "prayers",
+      targetId: id,
+      mode: "delete",
+    });
 
     invalidateCmsTags([CMS_CACHE_TAGS.prayers]);
     revalidatePath("/");
@@ -924,22 +1095,57 @@ export async function upsertGalleryItemAction(
       team_id: teamId,
       captured_date:
         parsed.data.captured_date || new Date().toISOString().slice(0, 10),
-      display_order: parsed.data.display_order,
+      display_order: parsed.data.display_order ?? 1,
       is_published: parsed.data.is_published,
     };
 
     if (parsed.data.id) {
       const { error } = await admin
         .from("gallery_items")
-        .update(payload)
+        .update(
+          parsed.data.display_order !== undefined
+            ? payload
+            : {
+                media_type: payload.media_type,
+                title: payload.title,
+                caption: payload.caption,
+                alt_text: payload.alt_text,
+                media_asset_id: payload.media_asset_id,
+                external_folder_url: payload.external_folder_url,
+                instagram_video_url: payload.instagram_video_url,
+                team_id: payload.team_id,
+                captured_date: payload.captured_date,
+                is_published: payload.is_published,
+              }
+        )
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
+      if (parsed.data.display_order !== undefined) {
+        await rebalanceOrderInDb({
+          admin,
+          table: "gallery_items",
+          targetId: parsed.data.id,
+          requestedOrder: parsed.data.display_order,
+          mode: "upsert",
+        });
+      }
     } else {
-      const { error } = await admin.from("gallery_items").insert({
-        ...payload,
-        created_by: session.userId,
-      });
+      const { data: insertedItem, error } = await admin
+        .from("gallery_items")
+        .insert({
+          ...payload,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
       if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "gallery_items",
+        targetId: insertedItem.id,
+        requestedOrder: parsed.data.display_order ?? null,
+        mode: "upsert",
+      });
     }
 
     await writeAuditLog({
@@ -948,6 +1154,105 @@ export async function upsertGalleryItemAction(
       entityType: "gallery_items",
       entityId: parsed.data.id ?? null,
       metadata: { mediaType: payload.media_type, title: payload.title },
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.gallery]);
+    revalidatePath("/gallery");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function reorderGalleryItemAction(
+  id: string,
+  targetOrder: number
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    const safeOrder = Math.max(1, Math.floor(targetOrder));
+    const admin = createAdminSupabaseClient();
+
+    const { data: item } = await admin
+      .from("gallery_items")
+      .select("id, team_id, media_type")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!item) return { ok: false, error: "Gallery item not found." };
+
+    const requiredModule =
+      item.media_type === "photo" ? "gallery_images" : "gallery_videos";
+    if (
+      !isSuperAdmin(session) &&
+      !canAccessTeamModule(session, item.team_id, requiredModule)
+    ) {
+      return { ok: false, error: "Forbidden." };
+    }
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "gallery_items",
+      targetId: id,
+      requestedOrder: safeOrder,
+      mode: "upsert",
+    });
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "gallery.reordered",
+      entityType: "gallery_items",
+      entityId: id,
+      metadata: { targetOrder: safeOrder },
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.gallery]);
+    revalidatePath("/gallery");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function toggleGalleryItemPublishedAction(
+  id: string,
+  isPublished: boolean
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    const admin = createAdminSupabaseClient();
+
+    const { data: item } = await admin
+      .from("gallery_items")
+      .select("id, team_id, media_type, title")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!item) return { ok: false, error: "Gallery item not found." };
+
+    const requiredModule =
+      item.media_type === "photo" ? "gallery_images" : "gallery_videos";
+    if (
+      !isSuperAdmin(session) &&
+      !canAccessTeamModule(session, item.team_id, requiredModule)
+    ) {
+      return { ok: false, error: "Forbidden." };
+    }
+
+    const { error } = await admin
+      .from("gallery_items")
+      .update({ is_published: isPublished })
+      .eq("id", id);
+    if (error) return { ok: false, error: error.message };
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: isPublished ? "gallery.published" : "gallery.unpublished",
+      entityType: "gallery_items",
+      entityId: id,
+      metadata: { title: item.title },
     });
 
     invalidateCmsTags([CMS_CACHE_TAGS.gallery]);
@@ -986,6 +1291,13 @@ export async function deleteGalleryItemAction(
 
     const { error } = await admin.from("gallery_items").delete().eq("id", id);
     if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "gallery_items",
+      targetId: id,
+      mode: "delete",
+    });
 
     if (alsoDeleteR2Asset && item.media_asset_id) {
       try {

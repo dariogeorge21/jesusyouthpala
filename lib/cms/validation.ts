@@ -332,6 +332,7 @@ export const GatheringUpsertSchema = z
 
 export const PrayerCornerSettingsSchema = z.object({
   rosary_counter_enabled: z.boolean(),
+  rosary_global_count: z.number().int().min(0).max(999_999_999).optional(),
 });
 
 export const PublicPrayerIntentionSchema = z.object({
@@ -392,8 +393,8 @@ export const GalleryUpsertSchema = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
-    display_order: z.coerce.number().int().min(1).max(9999).default(1),
-    is_published: z.boolean().default(true),
+    display_order: z.coerce.number().int().min(1).max(9999).optional(),
+    is_published: z.boolean().default(false),
   })
   .superRefine((val, ctx) => {
     if (val.media_type === "photo") {
