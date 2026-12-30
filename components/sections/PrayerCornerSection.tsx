@@ -4,9 +4,24 @@ import { SectionIndex } from "@/components/motion/SectionIndex";
 import { ChurchPrayersStrip } from "@/components/prayer/ChurchPrayersStrip";
 import { HailMaryCounter } from "@/components/prayer/HailMaryCounter";
 import { PrayerIntentionsPanel } from "@/components/prayer/PrayerIntentionsPanel";
+import type {
+  PrayerCornerSettingsRecord,
+  PrayerRecord,
+  PrayerRequestRecord,
+} from "@/lib/cms/types";
 import { MOTION_STAGGER } from "@/lib/motion/tokens";
 
-export function PrayerCornerSection() {
+export function PrayerCornerSection({
+  settings,
+  intentions,
+  prayers,
+}: {
+  settings?: PrayerCornerSettingsRecord;
+  intentions?: PrayerRequestRecord[];
+  prayers?: PrayerRecord[];
+}) {
+  const rosaryEnabled = settings?.rosary_counter_enabled ?? true;
+
   return (
     <section id="prayer-corner" className="w-full chapel-bg">
       <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
@@ -57,12 +72,28 @@ export function PrayerCornerSection() {
 
         {/* MAIN COMPOSITION */}
         <div className="mt-12 lg:mt-top-space grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-gutter-lg items-start">
-          <HailMaryCounter />
-          <PrayerIntentionsPanel />
+          {rosaryEnabled ? (
+            <HailMaryCounter
+              initialMonthlyTotal={settings?.rosary_global_count}
+            />
+          ) : (
+            <div className="lg:col-span-6 rounded-deck counter-glass p-8 flex flex-col justify-center min-h-[260px]">
+              <span className="font-label text-label-xs uppercase text-on-surface-muted">
+                ROSARY COUNTER PAUSED
+              </span>
+              <h3 className="mt-2 font-display text-2xl text-on-surface">
+                Pray with us in silence today.
+              </h3>
+              <p className="mt-2 font-body text-body-sm text-on-surface-muted">
+                The live counter is currently paused by the Intercession Team, but your prayer intentions remain open.
+              </p>
+            </div>
+          )}
+          <PrayerIntentionsPanel initialIntentions={intentions} />
         </div>
 
         {/* EXPLORE PRAYERS STRIP */}
-        <ChurchPrayersStrip />
+        <ChurchPrayersStrip prayers={prayers} />
       </div>
     </section>
   );

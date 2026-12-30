@@ -44,13 +44,17 @@ function setStoredHailMaryCount(next: number) {
   }
 }
 
-export function HailMaryCounter() {
+export function HailMaryCounter({
+  initialMonthlyTotal = 12480,
+}: {
+  initialMonthlyTotal?: number;
+}) {
   const todayCount = useSyncExternalStore(
     subscribeHailMary,
     getHailMarySnapshot,
     () => DEFAULT_HAIL_MARY_COUNT
   );
-  const [monthlyTotal, setMonthlyTotal] = useState(12480);
+  const [monthlyTotal, setMonthlyTotal] = useState(initialMonthlyTotal);
   const [fullPrayerExpanded, setFullPrayerExpanded] = useState(false);
   const [haloPulseKey, setHaloPulseKey] = useState(0);
   const [completionGlow, setCompletionGlow] = useState(false);
@@ -99,6 +103,19 @@ export function HailMaryCounter() {
     setMonthlyTotal((prev) => prev + 1);
     setCompletionGlow(true);
     window.setTimeout(() => setCompletionGlow(false), 500);
+
+    fetch("/api/prayer-corner/rosary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ delta: 1 }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.rosary_global_count) {
+          setMonthlyTotal(data.rosary_global_count);
+        }
+      })
+      .catch(() => {});
   };
 
   const resetToday = () => {
