@@ -7,6 +7,7 @@ import {
   CmsAnimatedRow,
   HoldConfirmButton,
 } from "@/components/admin/CmsUiPrimitives";
+import { VelocityTiltSurface } from "@/components/ui/VelocityTilt";
 import type {
   ActivityFocusField,
   AnnouncementFocusField,
@@ -197,7 +198,7 @@ export function ActivityListCard({
             : "border-primary/15 hover:border-primary/30"
       }`}
     >
-      <div
+      <VelocityTiltSurface
         draggable={canEdit && !isPending && !isReordering}
         onDragStart={() => onDragStart(activity.id)}
         onDragOver={(e) => e.preventDefault()}
@@ -317,7 +318,7 @@ export function ActivityListCard({
             />
           </div>
         )}
-      </div>
+      </VelocityTiltSurface>
 
       {/* Smooth Hover / Click Expand Details */}
       <AnimatePresence initial={false}>
@@ -444,7 +445,7 @@ export function AnnouncementListCard({
           : "border-primary/15 hover:border-primary/30"
       }`}
     >
-      <div
+      <VelocityTiltSurface
         draggable={canEdit && !isPending && !isReordering}
         onDragStart={() => onDragStart(announcement.id)}
         onDragOver={(e) => e.preventDefault()}
@@ -557,7 +558,7 @@ export function AnnouncementListCard({
             />
           </div>
         )}
-      </div>
+      </VelocityTiltSurface>
 
       {confirmDelete && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-800/20 bg-red-50/75 px-4 py-3">

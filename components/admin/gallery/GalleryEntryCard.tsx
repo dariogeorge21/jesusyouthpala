@@ -7,6 +7,7 @@ import {
   CmsAnimatedRow,
   HoldConfirmButton,
 } from "@/components/admin/CmsUiPrimitives";
+import { VelocityTiltSurface } from "@/components/ui/VelocityTilt";
 import type { ParticleOriginSnapshot } from "@/components/ui/CrudParticles";
 import type { GalleryItemRecord } from "@/lib/cms/types";
 
@@ -87,7 +88,7 @@ export function GalleryEntryCard({
           : "border-primary/15 hover:border-primary/30 hover:shadow-[0_8px_24px_-16px_rgba(111,78,55,0.22)]"
       }`}
     >
-      <div
+      <VelocityTiltSurface
         draggable={!isPending && !isReordering}
         onDragStart={() => onDragStart(item.id)}
         onDragOver={onDragOver}
@@ -333,7 +334,7 @@ export function GalleryEntryCard({
             </div>
           )}
         </button>
-      </div>
+      </VelocityTiltSurface>
 
       {/* Hold-to-Confirm Delete Panel */}
       {confirmDelete && (
