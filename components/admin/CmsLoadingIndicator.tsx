@@ -269,10 +269,10 @@ export function CmsRouteTransitionBar() {
           animate={{ opacity: 1 }}
           exit={prefersReducedMotion ? undefined : { opacity: 0 }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-          className={`fixed inset-0 z-50 flex items-center justify-center px-4 transition-colors duration-300 ${
+          className={`fixed inset-0 z-50 flex items-center justify-center px-4 transition-all duration-300 ${
             delayed
-              ? "bg-warm-off-white/55 backdrop-blur-[2px] pointer-events-auto"
-              : "pointer-events-none"
+              ? "bg-[#F7F3EE]/58 backdrop-blur-[6px] pointer-events-auto"
+              : "bg-[#F7F3EE]/34 backdrop-blur-[3.5px] pointer-events-none"
           }`}
         >
           {/* Top hairline GPU-composited progress track */}
@@ -287,24 +287,25 @@ export function CmsRouteTransitionBar() {
           <motion.div
             role="status"
             aria-live="polite"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.98 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.97 }}
             transition={{
               duration: prefersReducedMotion ? 0 : MOTION_DURATIONS.fast,
               ease: MOTION_EASINGS.reveal,
             }}
-            className="pointer-events-auto w-full max-w-sm rounded-2xl cms-liquid-glass px-6 py-5 flex flex-col items-center text-center gap-3"
+            className="pointer-events-auto w-full max-w-sm cms-exode-liquid-modal px-7 py-6 flex flex-col items-center text-center gap-3.5"
           >
+            <div className="relative z-10 flex flex-col items-center gap-3.5 w-full">
             <Win10Spinner
               size={delayed ? "md" : "sm"}
               label={delayed ? "Please wait while we load" : "Loading workspace"}
             />
             <div className="w-full space-y-1.5">
-              <p className="font-display text-lg leading-snug text-on-surface">
+              <p className="font-display text-xl leading-snug text-[#28241F]">
                 {delayed ? "Please wait while we load" : "Opening Workspace"}
               </p>
-              <p className="font-body text-xs text-on-surface-muted tabular-nums">
+              <p className="font-body text-xs text-[#5E4A3B] tabular-nums">
                 {delayed
                   ? `This is taking a little longer than usual (${displayPercent}%). Thank you for your patience.`
                   : `Loading your view · ${displayPercent}%`}
@@ -338,6 +339,7 @@ export function CmsRouteTransitionBar() {
                 <span>{reloading ? "Refreshing…" : "Try Refreshing"}</span>
               </button>
             )}
+            </div>
           </motion.div>
         </motion.div>
       )}
