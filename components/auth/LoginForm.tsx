@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Win10Spinner } from "@/components/admin/CmsLoadingIndicator";
+import { CrossLoadingOverlay } from "@/components/auth/CrossLoadingOverlay";
 import {
   getWorkspaceBasePath,
   getWorkspaceContextFromPathname,
@@ -40,6 +41,8 @@ export function LoginForm() {
     null
   );
   const [loading, setLoading] = useState(false);
+  const [authConfirmed, setAuthConfirmed] = useState(false);
+  const [redirectLabel, setRedirectLabel] = useState("your workspace");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -140,6 +143,8 @@ export function LoginForm() {
 
       setFailedAttempts(0);
       setLockoutUntil(0);
+      setAuthConfirmed(true);
+      setRedirectLabel("your workspace");
 
       // Verify profile and team membership before routing to any destination
       const { data: profile } = await supabase
@@ -193,10 +198,25 @@ export function LoginForm() {
           ? destination
           : sanitizeAdminRedirectPath(destination) || "/pending-access";
 
+      const targetCtx = getWorkspaceContextFromPathname(
+        finalDestination.split("?")[0]
+      );
+      const nextLabel =
+        finalDestination === "/pending-access"
+          ? "Pending Access"
+          : targetCtx?.isCouncil
+            ? "Zonal Council"
+            : targetCtx?.label || "your workspace";
+      setRedirectLabel(nextLabel);
+
       setPassword("");
+      await new Promise((resolve) =>
+        window.setTimeout(resolve, prefersReducedMotion ? 120 : 950)
+      );
       router.replace(finalDestination);
       router.refresh();
     } catch {
+      setAuthConfirmed(false);
       registerFailure("Unable to sign in right now. Please try again.");
       setLoading(false);
     }
@@ -208,7 +228,12 @@ export function LoginForm() {
   };
 
   return (
-    <motion.form
+    <>
+      <CrossLoadingOverlay
+        visible={authConfirmed}
+        destinationLabel={redirectLabel}
+      />
+      <motion.form
       method="post"
       onSubmit={handleSubmit}
       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
@@ -419,5 +444,6 @@ export function LoginForm() {
         )}
       </motion.button>
     </motion.form>
+    </>
   );
 }
