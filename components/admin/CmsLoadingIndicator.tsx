@@ -80,10 +80,44 @@ export function CmsCompletionBar({
   );
 }
 
-export function dispatchCmsRouteLoading(href: string) {
+const ADMIN_TAB_LABELS: Record<string, string> = {
+  "": "Overview",
+  overview: "Overview",
+  teams: "Teams",
+  "team-members": "Groups & Members",
+  gatherings: "Gatherings",
+  activities: "Activities & Announcements",
+  gallery: "Gallery",
+  "prayer-corner": "Prayer Corner",
+  prayers: "Prayers",
+  media: "Media & Storage",
+  access: "Access & Permissions",
+};
+
+function resolveRouteTabName(href: string, explicitLabel?: string): string {
+  const cleanedExplicit = explicitLabel?.trim();
+  if (cleanedExplicit) return cleanedExplicit;
+
+  const cleanPath = href.split("?")[0]?.split("#")[0] ?? "";
+  const segments = cleanPath.split("/").filter(Boolean);
+  if (segments.length === 0) return "Workspace";
+
+  // Handle /portal/[teamSlug]/[tab] or /[workspace]/[tab]
+  const tabSegment =
+    segments[0] === "portal" ? (segments[2] ?? "") : (segments[1] ?? "");
+
+  const known = ADMIN_TAB_LABELS[tabSegment.toLowerCase()];
+  if (known) return known;
+
+  return tabSegment
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+export function dispatchCmsRouteLoading(href: string, label?: string) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
-    new CustomEvent("cms:route-loading", { detail: { href } })
+    new CustomEvent("cms:route-loading", { detail: { href, label } })
   );
 }
 
@@ -110,6 +144,7 @@ export function CmsRouteTransitionBar() {
   const { prefersReducedMotion } = useMotionPrefs();
 
   const [visible, setVisible] = useState(false);
+  const [targetLabel, setTargetLabel] = useState("Workspace");
   const [displayPercent, setDisplayPercent] = useState(0);
   const [delayed, setDelayed] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -153,12 +188,13 @@ export function CmsRouteTransitionBar() {
   }, []);
 
   useEffect(() => {
-    const startTransitionFeedback = (href: string) => {
+    const startTransitionFeedback = (href: string, explicitLabel?: string) => {
       if (!href || !isAdminWorkspacePath(href) || href === pathname) {
         return;
       }
 
       stopLoops();
+      setTargetLabel(resolveRouteTabName(href, explicitLabel));
       setVisible(true);
       setDelayed(false);
       setReloading(false);
@@ -191,9 +227,10 @@ export function CmsRouteTransitionBar() {
     };
 
     const handleCustomLoading = (e: Event) => {
-      const detail = (e as CustomEvent<{ href?: string }>).detail;
+      const detail = (e as CustomEvent<{ href?: string; label?: string }>)
+        .detail;
       if (detail?.href) {
-        startTransitionFeedback(detail.href);
+        startTransitionFeedback(detail.href, detail.label);
       }
     };
 
@@ -299,11 +336,17 @@ export function CmsRouteTransitionBar() {
             <div className="relative z-10 flex flex-col items-center gap-3.5 w-full">
             <Win10Spinner
               size={delayed ? "md" : "sm"}
-              label={delayed ? "Please wait while we load" : "Loading workspace"}
+              label={
+                delayed
+                  ? "Please wait while we load"
+                  : `Opening ${targetLabel}`
+              }
             />
             <div className="w-full space-y-1.5">
               <p className="font-display text-xl leading-snug text-[#28241F]">
-                {delayed ? "Please wait while we load" : "Opening Workspace"}
+                {delayed
+                  ? "Please wait while we load"
+                  : `Opening ${targetLabel}`}
               </p>
               <p className="font-body text-xs text-[#5E4A3B] tabular-nums">
                 {delayed
