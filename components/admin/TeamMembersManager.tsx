@@ -472,13 +472,25 @@ export function TeamMembersManager({
             role="tab"
             aria-selected={activeTab === "tree"}
             onClick={() => setActiveTab("tree")}
-            className={`rounded-md px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`relative rounded-md px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
               activeTab === "tree"
-                ? "bg-[#704B35] text-white"
+                ? "text-white"
                 : "text-[#6E655D] hover:text-[#28241F]"
             }`}
           >
-            Hierarchy Tree
+            {activeTab === "tree" && (
+              <motion.span
+                layoutId="team-members-tab-pill"
+                transition={{
+                  type: "spring",
+                  stiffness: prefersReducedMotion ? 1000 : 500,
+                  damping: prefersReducedMotion ? 100 : 34,
+                }}
+                className="absolute inset-0 rounded-md bg-[#704B35]"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10">Hierarchy Tree</span>
           </button>
           {(canManageMembers || canManageGroups) && (
             <button
@@ -486,13 +498,27 @@ export function TeamMembersManager({
               role="tab"
               aria-selected={activeTab === "members"}
               onClick={() => setActiveTab("members")}
-              className={`rounded-md px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`relative rounded-md px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === "members"
-                  ? "bg-[#704B35] text-white"
+                  ? "text-white"
                   : "text-[#6E655D] hover:text-[#28241F]"
               }`}
             >
-              Members Table ({teamMembers.length})
+              {activeTab === "members" && (
+                <motion.span
+                  layoutId="team-members-tab-pill"
+                  transition={{
+                    type: "spring",
+                    stiffness: prefersReducedMotion ? 1000 : 500,
+                    damping: prefersReducedMotion ? 100 : 34,
+                  }}
+                  className="absolute inset-0 rounded-md bg-[#704B35]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">
+                Members Table ({teamMembers.length})
+              </span>
             </button>
           )}
           {canManageGroups && (
@@ -501,13 +527,27 @@ export function TeamMembersManager({
               role="tab"
               aria-selected={activeTab === "groups"}
               onClick={() => setActiveTab("groups")}
-              className={`rounded-md px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`relative rounded-md px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === "groups"
-                  ? "bg-[#704B35] text-white"
+                  ? "text-white"
                   : "text-[#6E655D] hover:text-[#28241F]"
               }`}
             >
-              Groups Table ({teamGroups.length})
+              {activeTab === "groups" && (
+                <motion.span
+                  layoutId="team-members-tab-pill"
+                  transition={{
+                    type: "spring",
+                    stiffness: prefersReducedMotion ? 1000 : 500,
+                    damping: prefersReducedMotion ? 100 : 34,
+                  }}
+                  className="absolute inset-0 rounded-md bg-[#704B35]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">
+                Groups Table ({teamGroups.length})
+              </span>
             </button>
           )}
         </div>

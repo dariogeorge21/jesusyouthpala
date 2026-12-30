@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -577,13 +578,21 @@ export function GalleryView({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleTeamFilterChange(tab.value)}
-                  className={`filter-tab shrink-0 whitespace-nowrap font-label text-label-sm uppercase cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs ${
+                  className={`relative pb-1.5 shrink-0 whitespace-nowrap font-label text-label-sm uppercase cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-xs ${
                     isActive
-                      ? "is-active text-on-surface"
+                      ? "text-on-surface"
                       : "text-on-surface-muted hover:text-on-surface"
                   }`}
                 >
                   {tab.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="gallery-filter-tab-underline"
+                      transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               );
             })}

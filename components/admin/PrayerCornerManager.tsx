@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -608,29 +608,40 @@ export function PrayerCornerManager({
                 { key: "public", label: "Public", count: publicCount },
                 { key: "private", label: "Private", count: privateCount },
               ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={filter === tab.key}
-                onClick={() => setFilter(tab.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-all ${
-                  filter === tab.key
-                    ? "bg-primary text-on-primary shadow-xs"
-                    : "text-on-surface-muted hover:text-on-surface"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`tabular-nums text-[11px] ${
-                    filter === tab.key ? "opacity-85" : "opacity-65"
+            ).map((tab) => {
+              const active = filter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(tab.key)}
+                  className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                    active
+                      ? "text-on-primary"
+                      : "text-on-surface-muted hover:text-on-surface"
                   }`}
                 >
-                  ({tab.count})
-                </span>
-              </button>
-            ))}
+                  {active && (
+                    <motion.span
+                      layoutId="prayer-filter-tab-pill"
+                      transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                      className="absolute inset-0 rounded-lg bg-primary shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                  <span
+                    className={`relative z-10 tabular-nums text-[11px] ${
+                      active ? "opacity-85" : "opacity-65"
+                    }`}
+                  >
+                    ({tab.count})
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

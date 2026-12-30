@@ -404,21 +404,42 @@ export function PrayerEditorWorkspace({
               </div>
 
               {/* Mobile Write/Preview Switcher */}
-              <div className="grid grid-cols-2 w-full lg:hidden rounded-xl border border-primary/20 bg-[#FAF7F2] p-1 text-xs">
-                {(["write", "preview"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setMobileTab(tab)}
-                    className={`min-h-10 rounded-lg px-3 py-2 font-medium capitalize cursor-pointer transition-colors ${
-                      mobileTab === tab
-                        ? "bg-white text-on-surface shadow-xs"
-                        : "text-on-surface-muted"
-                    }`}
-                  >
-                    {tab === "write" ? "Write Prayer" : "Preview"}
-                  </button>
-                ))}
+              <div
+                role="tablist"
+                aria-label="Prayer editor view mode"
+                className="grid grid-cols-2 w-full lg:hidden rounded-xl border border-primary/20 bg-[#FAF7F2] p-1 text-xs"
+              >
+                {(["write", "preview"] as const).map((tab) => {
+                  const active = mobileTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setMobileTab(tab)}
+                      className={`relative min-h-10 rounded-lg px-3 py-2 font-medium capitalize cursor-pointer transition-colors ${
+                        active ? "text-on-surface" : "text-on-surface-muted"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="prayer-mobile-tab-pill"
+                          transition={{
+                            type: "spring",
+                            stiffness: prefersReduced ? 1000 : 520,
+                            damping: prefersReduced ? 100 : 34,
+                          }}
+                          className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {tab === "write" ? "Write Prayer" : "Preview"}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
