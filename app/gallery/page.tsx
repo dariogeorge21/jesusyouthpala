@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GalleryView } from "@/components/gallery/GalleryView";
 import { HeroHeader } from "@/components/hero/HeroHeader";
+import { SkeletonHandoff } from "@/components/motion/SkeletonHandoff";
 import { FooterSection } from "@/components/sections/FooterSection";
 import {
   formatGalleryDate,
@@ -79,13 +80,15 @@ export default async function GalleryPage() {
   return (
     <div className="min-h-screen gallery-page-bg text-on-surface overflow-x-clip relative">
       <HeroHeader />
-      <GalleryView
-        photos={photos}
-        featuredTrio={featuredTrio}
-        instagramPosts={instagramPosts}
-        teamTabs={teamTabs}
-        totalTeamsCount={totalTeamsCount}
-      />
+      <SkeletonHandoff>
+        <GalleryView
+          photos={photos}
+          featuredTrio={featuredTrio}
+          instagramPosts={instagramPosts}
+          teamTabs={teamTabs}
+          totalTeamsCount={totalTeamsCount}
+        />
+      </SkeletonHandoff>
       <FooterSection />
     </div>
   );

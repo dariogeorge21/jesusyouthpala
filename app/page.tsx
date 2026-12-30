@@ -5,6 +5,7 @@ import { ExploreMoreSection } from "@/components/sections/ExploreMoreSection";
 import { FooterSection } from "@/components/sections/FooterSection";
 import { GatheringsSection } from "@/components/sections/GatheringsSection";
 import { HeroSection } from "@/components/sections/HeroSection";
+import { SkeletonHandoff } from "@/components/motion/SkeletonHandoff";
 import { PrayerCornerSection } from "@/components/sections/PrayerCornerSection";
 import { TeamsSection } from "@/components/sections/TeamsSection";
 import {
@@ -44,22 +45,24 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-warm-off-white text-on-surface overflow-x-clip">
       <HeroSection />
-      <AboutPillarsSection />
-      <TeamsSection teams={teamItems} />
-      <GatheringsSection
-        featuredGathering={featured}
-        upcomingGatherings={upcoming}
-        weeklySchedule={weeklySchedule}
-      />
-      <EventsSection activities={activities} announcements={announcements} />
-      <PrayerCornerSection
-        settings={prayerCornerData.settings}
-        intentions={prayerCornerData.intentions}
-        prayers={prayers}
-      />
-      <ContactSection />
-      <ExploreMoreSection />
-      <FooterSection />
+      <SkeletonHandoff>
+        <AboutPillarsSection />
+        <TeamsSection teams={teamItems} />
+        <GatheringsSection
+          featuredGathering={featured}
+          upcomingGatherings={upcoming}
+          weeklySchedule={weeklySchedule}
+        />
+        <EventsSection activities={activities} announcements={announcements} />
+        <PrayerCornerSection
+          settings={prayerCornerData.settings}
+          intentions={prayerCornerData.intentions}
+          prayers={prayers}
+        />
+        <ContactSection />
+        <ExploreMoreSection />
+        <FooterSection />
+      </SkeletonHandoff>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HeroHeader } from "@/components/hero/HeroHeader";
+import { SkeletonHandoff } from "@/components/motion/SkeletonHandoff";
 import { CalendarView } from "@/components/calendar/CalendarView";
 import { FooterSection } from "@/components/sections/FooterSection";
 import { adaptGatheringsForCalendar } from "@/lib/cms/adapters";
@@ -28,7 +29,9 @@ export default async function CalendarPage() {
   return (
     <div className="min-h-screen editorial-bg text-on-surface overflow-x-clip relative">
       <HeroHeader />
-      <CalendarView days={calendarDays} teamFilters={teamFilters} />
+      <SkeletonHandoff>
+        <CalendarView days={calendarDays} teamFilters={teamFilters} />
+      </SkeletonHandoff>
       <FooterSection />
     </div>
   );

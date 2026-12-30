@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SkeletonHandoff } from "@/components/motion/SkeletonHandoff";
 import { MapPinIcon, PhoneIcon } from "@/components/ui/Icons";
 import type { TeamPageData } from "@/data/teams/types";
 
@@ -203,7 +204,8 @@ export function TeamPageView({ data }: { data: TeamPageData }) {
   };
 
   return (
-    <main className="w-full max-w-[1440px] mx-auto">
+    <SkeletonHandoff>
+      <main className="w-full max-w-[1440px] mx-auto">
       {/* 1. TEAM HERO */}
       <section className="px-5 md:px-12 lg:px-16 xl:px-[120px] pt-10 md:pt-14">
         <nav
@@ -1121,6 +1123,7 @@ export function TeamPageView({ data }: { data: TeamPageData }) {
           </Link>
         </div>
       </section>
-    </main>
+      </main>
+    </SkeletonHandoff>
   );
 }
