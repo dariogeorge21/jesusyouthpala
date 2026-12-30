@@ -741,8 +741,7 @@ export async function loadWorkspaceActivitiesPageData(ctx: WorkspaceContext) {
       title: row.title,
       activity_date: row.activity_date,
       cover_image_id: row.cover_image_id,
-      image_url:
-        asset?.public_url ?? row.fallback_image_url ?? "/images/carol-night.jpg",
+      image_url: asset?.public_url ?? row.fallback_image_url ?? "",
       image_alt: row.image_alt,
       summary: row.summary,
       description: row.description,

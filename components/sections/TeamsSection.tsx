@@ -1,17 +1,22 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { SectionIndex } from "@/components/motion/SectionIndex";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
-import { TEAMS_DATA } from "@/data/teams/data";
+import type { ExtendedTeamItem } from "@/lib/cms/adapters";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function TeamsSection() {
+export function TeamsSection({
+  teams = [],
+}: {
+  teams?: ExtendedTeamItem[];
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<HTMLDivElement>(null);
@@ -39,20 +44,20 @@ export function TeamsSection() {
       card.style.zIndex = String(30 - Math.abs(offset));
       card.style.pointerEvents = offset === 0 ? "auto" : "none";
     });
-    const ratio = ((activeIndex + 1) / TEAMS_DATA.length).toFixed(4);
+    const ratio = ((activeIndex + 1) / teams.length).toFixed(4);
     if (desktopProgressRef.current) {
       desktopProgressRef.current.style.transform = `scaleX(${ratio})`;
     }
     if (mobileProgressRef.current) {
       mobileProgressRef.current.style.transform = `scaleX(${ratio})`;
     }
-  }, [prefersReducedMotion, activeIndex]);
+  }, [prefersReducedMotion, activeIndex, teams.length]);
 
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || prefersReducedMotion) return;
 
-    const total = TEAMS_DATA.length;
+    const total = teams.length;
     const ctx = gsap.context(() => {
       const updateCards = (progress: number) => {
         const clamped = Math.min(1, Math.max(0, progress));
@@ -133,7 +138,7 @@ export function TeamsSection() {
       triggerRef.current = null;
       ctx.revert();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, teams.length]);
 
   const scrollToTeam = (idx: number) => {
     if (prefersReducedMotion || !triggerRef.current) {
@@ -142,13 +147,13 @@ export function TeamsSection() {
     }
 
     const st = triggerRef.current;
-    const ratio = idx / Math.max(1, TEAMS_DATA.length - 1);
+    const ratio = idx / Math.max(1, teams.length - 1);
     const targetY = st.start + ratio * (st.end - st.start);
     scrollTo(targetY);
   };
 
-  const activeTeam = TEAMS_DATA[activeIndex];
-  const initialScaleX = 1 / TEAMS_DATA.length;
+  const activeTeam = teams[activeIndex] ?? teams[0];
+  const initialScaleX = 1 / Math.max(1, teams.length);
 
   return (
     <section
@@ -254,7 +259,7 @@ export function TeamsSection() {
                   className="font-label text-label-sm uppercase text-on-surface-muted"
                 />
                 <span className="lg:hidden font-label text-label-xs uppercase text-on-surface tabular-nums">
-                  {activeTeam.num} / 08
+                  {activeTeam.num} / {String(teams.length).padStart(2, "0")}
                 </span>
               </div>
 
@@ -272,7 +277,7 @@ export function TeamsSection() {
                 aria-label="Team Index"
                 className="hidden lg:block mt-gutter-xl border-t border-b border-primary/20 divide-y divide-primary/20"
               >
-                {TEAMS_DATA.map((team, idx) => {
+                {teams.map((team, idx) => {
                   const isActive = idx === activeIndex;
                   return (
                     <button
@@ -329,7 +334,7 @@ export function TeamsSection() {
             {/* Desktop Bottom Progress Indicator */}
             <div className="hidden lg:flex pt-gutter-lg items-center gap-gutter-md">
               <span className="font-label text-label-sm uppercase text-on-surface tabular-nums">
-                {activeTeam.num} / 08
+                {activeTeam.num} / {String(teams.length).padStart(2, "0")}
               </span>
               <div className="flex-1 h-[1.5px] bg-primary/20 overflow-hidden">
                 <div
@@ -343,7 +348,7 @@ export function TeamsSection() {
                   type="button"
                   onClick={() =>
                     scrollToTeam(
-                      activeIndex === 0 ? TEAMS_DATA.length - 1 : activeIndex - 1
+                      activeIndex === 0 ? teams.length - 1 : activeIndex - 1
                     )
                   }
                   aria-label="Previous team"
@@ -355,7 +360,7 @@ export function TeamsSection() {
                   type="button"
                   onClick={() =>
                     scrollToTeam(
-                      activeIndex === TEAMS_DATA.length - 1 ? 0 : activeIndex + 1
+                      activeIndex === teams.length - 1 ? 0 : activeIndex + 1
                     )
                   }
                   aria-label="Next team"
@@ -370,7 +375,7 @@ export function TeamsSection() {
           {/* RIGHT ZONE (columns 5-12): Scrubbed Card Stack (desktop & mobile) */}
           <div className="lg:col-span-8 relative h-[500px] sm:h-[520px] lg:h-[660px] flex items-center justify-end">
             <div className="@container relative w-full h-full">
-              {TEAMS_DATA.map((team, idx) => {
+              {teams.map((team, idx) => {
                 const isActive = idx === activeIndex;
 
                 return (
@@ -423,10 +428,20 @@ export function TeamsSection() {
                     {/* Bottom Row: Coordinator + CTA */}
                     <div className="relative z-10 shrink-0 border-t border-primary/20 pt-3.5 @[520px]:pt-gutter-lg flex flex-col @[520px]:flex-row @[520px]:items-center @[520px]:justify-between gap-2.5 @[520px]:gap-4">
                       <div className="flex items-center gap-gutter-sm @[520px]:gap-gutter-md min-w-0">
-                        <div className="w-10 h-10 @[520px]:w-[52px] @[520px]:h-[52px] rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0">
-                          <span className="font-title text-body-xs @[520px]:text-title-md text-on-surface">
-                            {team.coordinatorInitials}
-                          </span>
+                        <div className="relative w-10 h-10 @[520px]:w-[52px] @[520px]:h-[52px] rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0 overflow-hidden">
+                          {team.coordinatorImageUrl ? (
+                            <Image
+                              src={team.coordinatorImageUrl}
+                              alt={team.coordinatorName}
+                              fill
+                              sizes="52px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="font-title text-body-xs @[520px]:text-title-md text-on-surface">
+                              {team.coordinatorInitials}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-col min-w-0">
                           <span className="font-label text-[10px] @[520px]:text-label-xs uppercase text-on-surface-muted leading-tight">

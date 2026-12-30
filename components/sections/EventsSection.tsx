@@ -6,36 +6,117 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
-import { ACTIVITY_STORIES, ANNOUNCEMENTS } from "@/data/events/data";
+import type { ActivityRecord, AnnouncementRecord } from "@/lib/cms/types";
 import { MOTION_STAGGER } from "@/lib/motion/tokens";
 
 const WARM_BLUR_DATA_URL =
   "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Crect width='16' height='10' fill='%23EDE3D8'/%3E%3C/svg%3E";
 
-export function EventsSection() {
+const MONTH_SHORT = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+function formatActivityDate(isoDate: string) {
+  const [y, m, d] = isoDate.split("-").map((n) => parseInt(n, 10));
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1));
+  const day = String(dt.getUTCDate()).padStart(2, "0");
+  const month = MONTH_SHORT[dt.getUTCMonth()] ?? "DEC";
+  const year = dt.getUTCFullYear();
+  const weekday = WEEKDAY_NAMES[dt.getUTCDay()] ?? "";
+  return {
+    day,
+    month,
+    monthYear: `${month} ${year}`,
+    shortDate: `${day} ${month} ${year}`,
+    weekday,
+    fullDateLabel: `${day} ${month} ${year} · ${weekday.toUpperCase()}`,
+  };
+}
+
+function formatTimeAgoLabel(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map((n) => parseInt(n, 10));
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1));
+  return `${String(dt.getUTCDate()).padStart(2, "0")} ${MONTH_SHORT[dt.getUTCMonth()] ?? "DEC"} ${dt.getUTCFullYear()}`;
+}
+
+export function EventsSection({
+  activities,
+  announcements,
+}: {
+  activities?: ActivityRecord[];
+  announcements?: AnnouncementRecord[];
+}) {
+  const stories = (activities ?? []).map((act) => {
+    const fmt = formatActivityDate(act.activity_date);
+    return {
+      id: act.id,
+      day: fmt.day,
+      monthYear: fmt.monthYear,
+      shortDate: fmt.shortDate,
+      weekday: fmt.weekday,
+      fullDateLabel: fmt.fullDateLabel,
+      title: act.title,
+      summary: act.summary,
+      description: act.description,
+      imageSrc: act.image_url,
+      imageAlt: act.image_alt,
+    };
+  });
+
+  const notices = (announcements ?? []).map((ann) => {
+    const fmt = formatActivityDate(ann.announced_date);
+    return {
+      id: ann.id,
+      day: fmt.day,
+      month: fmt.month,
+      timeAgo: formatTimeAgoLabel(ann.announced_date),
+      isNew: ann.is_new,
+      title: ann.title,
+      description: ann.description,
+    };
+  });
+
   const [expandedNoticeId, setExpandedNoticeId] = useState<string | null>(
-    "pala-youth-convention"
+    notices[1]?.id ?? notices[0]?.id ?? null
   );
   const [activeStoryIndex, setActiveStoryIndex] = useState<number | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
 
-  const leadStory = ACTIVITY_STORIES[0];
-  const moreStories = ACTIVITY_STORIES.slice(1);
-  const newCount = ANNOUNCEMENTS.filter((item) => item.isNew).length;
+  const leadStory = stories[0];
+  const moreStories = stories.slice(1, 4);
+  const newCount = notices.filter((item) => item.isNew).length;
+  const storiesCount = stories.length;
 
-  const openStory = useCallback(
-    (index: number, triggerEl?: HTMLElement | null) => {
-      if (triggerEl) {
-        lastTriggerRef.current = triggerEl;
-      }
-      const wrapped =
-        ((index % ACTIVITY_STORIES.length) + ACTIVITY_STORIES.length) %
-        ACTIVITY_STORIES.length;
-      setActiveStoryIndex(wrapped);
-    },
-    []
-  );
+  const openStory = (index: number, triggerEl?: HTMLElement | null) => {
+    if (triggerEl) {
+      lastTriggerRef.current = triggerEl;
+    }
+    const wrapped =
+      ((index % storiesCount) + storiesCount) % storiesCount;
+    setActiveStoryIndex(wrapped);
+  };
 
   const closeStory = useCallback(() => {
     setActiveStoryIndex(null);
@@ -55,23 +136,21 @@ export function EventsSection() {
         closeStory();
       } else if (e.key === "ArrowLeft") {
         setActiveStoryIndex((prev) =>
-          prev === null
-            ? 0
-            : (prev - 1 + ACTIVITY_STORIES.length) % ACTIVITY_STORIES.length
+          prev === null ? 0 : (prev - 1 + storiesCount) % storiesCount
         );
       } else if (e.key === "ArrowRight") {
         setActiveStoryIndex((prev) =>
-          prev === null ? 0 : (prev + 1) % ACTIVITY_STORIES.length
+          prev === null ? 0 : (prev + 1) % storiesCount
         );
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [activeStoryIndex, closeStory]);
+  }, [activeStoryIndex, closeStory, storiesCount]);
 
   const activeStory =
-    activeStoryIndex !== null ? ACTIVITY_STORIES[activeStoryIndex] : null;
+    activeStoryIndex !== null ? stories[activeStoryIndex] : null;
 
   return (
     <section id="activities" className="w-full editorial-bg">
@@ -139,65 +218,75 @@ export function EventsSection() {
             </div>
 
             {/* LEAD STORY */}
-            <article
-              className="story-trigger cursor-pointer group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-3xl"
-              tabIndex={0}
-              role="button"
-              aria-label={`Read story: ${leadStory.title}`}
-              onClick={(e) => openStory(0, e.currentTarget)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openStory(0, e.currentTarget);
-                }
-              }}
-            >
-              <div className="relative w-full h-[280px] sm:h-[380px] lg:h-[460px] rounded-3xl overflow-hidden bg-warm-sand">
-                <Image
-                  src={leadStory.imageSrc}
-                  alt={leadStory.imageAlt}
-                  fill
-                  sizes="(max-width: 1023px) 100vw, 60vw"
-                  placeholder="blur"
-                  blurDataURL={WARM_BLUR_DATA_URL}
-                  className="activity-photo-grade object-cover"
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[15%] bg-gradient-to-t from-warm-off-white/45 to-transparent" />
-                <span
-                  className="story-hover-circle absolute bottom-4 right-4 w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center text-body-sm"
-                  aria-hidden="true"
-                >
-                  ↗
-                </span>
-              </div>
-
-              <div className="mt-gutter-lg grid grid-cols-1 sm:grid-cols-8 gap-gutter-md sm:gap-gutter-lg items-start">
-                <div className="sm:col-span-2 sm:border-r border-primary/25 sm:pr-gutter-md flex sm:block items-baseline gap-3">
-                  <div className="lead-day-56 text-on-surface tabular-nums">
-                    {leadStory.day}
-                  </div>
-                  <div className="sm:mt-gutter-xs font-label text-label-sm uppercase text-on-surface-muted">
-                    {leadStory.monthYear}
-                  </div>
-                  <div className="sm:mt-0.5 font-meta text-meta-sm text-on-surface-muted">
-                    {leadStory.weekday}
-                  </div>
-                </div>
-
-                <div className="sm:col-span-6">
-                  <h3 className="story-title-link lead-title-34 text-on-surface">
-                    {leadStory.title}
-                  </h3>
-                  <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted line-clamp-2 text-pretty">
-                    {leadStory.summary}
-                  </p>
-                  <span className="mt-gutter-md inline-flex items-center gap-1.5 font-label text-label-sm uppercase text-on-surface">
-                    <span>READ THE STORY</span>
-                    <span aria-hidden="true">↗</span>
+            {leadStory ? (
+              <article
+                className="story-trigger cursor-pointer group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-3xl"
+                tabIndex={0}
+                role="button"
+                aria-label={`Read story: ${leadStory.title}`}
+                onClick={(e) => openStory(0, e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openStory(0, e.currentTarget);
+                  }
+                }}
+              >
+                <div className="relative w-full h-[280px] sm:h-[380px] lg:h-[460px] rounded-3xl overflow-hidden bg-warm-sand">
+                  {leadStory.imageSrc ? (
+                    <Image
+                      src={leadStory.imageSrc}
+                      alt={leadStory.imageAlt}
+                      fill
+                      sizes="(max-width: 1023px) 100vw, 60vw"
+                      placeholder="blur"
+                      blurDataURL={WARM_BLUR_DATA_URL}
+                      className="activity-photo-grade object-cover"
+                    />
+                  ) : null}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[15%] bg-gradient-to-t from-warm-off-white/45 to-transparent" />
+                  <span
+                    className="story-hover-circle absolute bottom-4 right-4 w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center text-body-sm"
+                    aria-hidden="true"
+                  >
+                    ↗
                   </span>
                 </div>
+
+                <div className="mt-gutter-lg grid grid-cols-1 sm:grid-cols-8 gap-gutter-md sm:gap-gutter-lg items-start">
+                  <div className="sm:col-span-2 sm:border-r border-primary/25 sm:pr-gutter-md flex sm:block items-baseline gap-3">
+                    <div className="lead-day-56 text-on-surface tabular-nums">
+                      {leadStory.day}
+                    </div>
+                    <div className="sm:mt-gutter-xs font-label text-label-sm uppercase text-on-surface-muted">
+                      {leadStory.monthYear}
+                    </div>
+                    <div className="sm:mt-0.5 font-meta text-meta-sm text-on-surface-muted">
+                      {leadStory.weekday}
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-6">
+                    <h3 className="story-title-link lead-title-34 text-on-surface">
+                      {leadStory.title}
+                    </h3>
+                    <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted line-clamp-2 text-pretty">
+                      {leadStory.summary}
+                    </p>
+                    <span className="mt-gutter-md inline-flex items-center gap-1.5 font-label text-label-sm uppercase text-on-surface">
+                      <span>READ THE STORY</span>
+                      <span aria-hidden="true">↗</span>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ) : (
+              <div className="rounded-3xl border border-primary/20 bg-warm-sand/30 p-10 text-center">
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  No stories published yet. Check back soon.
+                </p>
               </div>
-            </article>
+            )}
 
             {/* MORE STORIES */}
             <div className="mt-14 border-t border-primary/30 pt-gutter-lg">
@@ -287,7 +376,7 @@ export function EventsSection() {
 
               {/* Announcement Rows */}
               <div className="relative z-10 divide-y divide-primary/25">
-                {ANNOUNCEMENTS.map((item) => {
+                {notices.map((item) => {
                   const isExpanded = expandedNoticeId === item.id;
                   return (
                     <div

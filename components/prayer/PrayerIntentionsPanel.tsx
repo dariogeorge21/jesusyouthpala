@@ -1,64 +1,154 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "motion/react";
 import { RevealStaggerItem } from "@/components/motion/Reveal";
+import {
+  emitCrudParticles,
+  snapshotElementCenter,
+  type ParticleOriginSnapshot,
+} from "@/components/ui/CrudParticles";
 import {
   HandHeartIcon,
   SendIcon,
   ShieldCheckIcon,
 } from "@/components/ui/Icons";
-import { INITIAL_INTENTIONS } from "@/data/prayer/data";
 import type { PrayerIntention } from "@/data/prayer/types";
+import type { PrayerRequestRecord } from "@/lib/cms/types";
 import { MOTION_DURATIONS, MOTION_STAGGER } from "@/lib/motion/tokens";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
-export function PrayerIntentionsPanel() {
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Recently";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+export function PrayerIntentionsPanel({
+  initialIntentions,
+}: {
+  initialIntentions?: PrayerRequestRecord[];
+}) {
+  const mappedInitial: PrayerIntention[] = (initialIntentions ?? []).map(
+    (item) => ({
+      id: item.id,
+      author: item.author_name,
+      timeAgo: formatShortDate(item.created_at),
+      text: item.request_text,
+      count: item.prayed_count,
+      prayed: false,
+    })
+  );
+
   const [intentionText, setIntentionText] = useState("");
   const [privacy, setPrivacy] = useState<"community" | "team">("community");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [reassuranceMsg, setReassuranceMsg] = useState(
     "Our Intercession Team prays for every request. Shared intentions are moderated."
   );
   const [intentions, setIntentions] =
-    useState<PrayerIntention[]>(INITIAL_INTENTIONS);
+    useState<PrayerIntention[]>(mappedInitial);
+  const submitBtnRef = useRef<HTMLButtonElement | null>(null);
   const { prefersReducedMotion } = useMotionPrefs();
 
-  const handleIntentionSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitIntention = async () => {
     const trimmed = intentionText.trim();
-    if (!trimmed) return;
+    if (!trimmed || submitting) return;
 
-    if (privacy === "community") {
-      setIntentions((prev) => [
-        {
-          id: `int-${Date.now()}`,
-          author: "You",
-          timeAgo: "Just now",
-          text: trimmed,
-          count: 1,
-          prayed: true,
-        },
-        ...prev.slice(0, 2),
-      ]);
-      setReassuranceMsg(
-        "Thank you. Your intention has been shared and held in prayer."
-      );
-    } else {
-      setReassuranceMsg(
-        "Thank you. Your intention has been sent privately to our Intercession Team."
-      );
+    setSubmitting(true);
+    setSubmitFailed(false);
+    try {
+      const res = await fetch("/api/prayer-corner/intentions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          author_name: "You",
+          request_text: trimmed,
+          visibility: privacy === "community" ? "public" : "private",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSubmitFailed(true);
+        setReassuranceMsg(
+          json.error ?? "Unable to save intention right now. Please try again."
+        );
+        return;
+      }
+
+      if (privacy === "community") {
+        const created = json.intention;
+        setIntentions((prev) => [
+          {
+            id: created?.id ?? `int-${Date.now()}`,
+            author: created?.author_name ?? "You",
+            timeAgo: "Just now",
+            text: trimmed,
+            count: created?.prayed_count ?? 1,
+            prayed: true,
+          },
+          ...prev.slice(0, 5),
+        ]);
+        setReassuranceMsg(
+          "Thank you. Your intention has been shared and held in prayer."
+        );
+      } else {
+        setReassuranceMsg(
+          "Thank you. Your intention has been sent privately to our Intercession Team."
+        );
+      }
+      emitCrudParticles("create", submitBtnRef.current);
+      setIntentionText("");
+    } catch {
+      setSubmitFailed(true);
+      setReassuranceMsg("Network error submitting your prayer request.");
+    } finally {
+      setSubmitting(false);
     }
-    setIntentionText("");
   };
 
-  const togglePrayed = (id: string) => {
+  const handleIntentionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitIntention();
+  };
+
+  const togglePrayed = async (
+    id: string,
+    origin?: ParticleOriginSnapshot | null
+  ) => {
+    let shouldSend = false;
     setIntentions((prev) =>
-      prev.map((item) =>
-        item.id === id && !item.prayed
-          ? { ...item, prayed: true, count: item.count + 1 }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id === id && !item.prayed) {
+          shouldSend = true;
+          return { ...item, prayed: true, count: item.count + 1 };
+        }
+        return item;
+      })
     );
+
+    if (shouldSend) {
+      try {
+        const res = await fetch("/api/prayer-corner/amen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id }),
+        });
+        if (!res.ok) {
+          throw new Error("Amen update failed");
+        }
+        emitCrudParticles("update", origin);
+      } catch {
+        setIntentions((prev) =>
+          prev.map((item) =>
+            item.id === id && item.prayed
+              ? { ...item, prayed: false, count: Math.max(0, item.count - 1) }
+              : item
+          )
+        );
+      }
+    }
   };
 
   return (
@@ -96,11 +186,30 @@ export function PrayerIntentionsPanel() {
             <input
               id="intention-input"
               type="text"
+              maxLength={400}
               value={intentionText}
               onChange={(e) => setIntentionText(e.target.value)}
               placeholder="What would you like us to pray for?"
+              aria-describedby="intention-counter"
               className="w-full bg-transparent border-0 p-0 font-body text-[16px] text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none"
             />
+            {intentionText.trim().length >= 5 && (
+              <span className="font-meta text-xs font-medium text-success-ink shrink-0">
+                ✓
+              </span>
+            )}
+          </div>
+
+          <div
+            id="intention-counter"
+            className="-mt-3 flex items-center justify-between text-[11px] font-meta text-on-surface-muted"
+          >
+            <span>
+              {intentionText.trim().length >= 5
+                ? "Ready to share in prayer"
+                : "Share a brief intention"}
+            </span>
+            <span className="tabular-nums">{intentionText.length} / 400</span>
           </div>
 
           <fieldset className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-gutter-lg">
@@ -130,17 +239,36 @@ export function PrayerIntentionsPanel() {
           </fieldset>
 
           <button
+            ref={submitBtnRef}
             type="submit"
-            className="w-full h-[52px] rounded-xl bg-primary text-on-primary font-label text-label-md uppercase flex items-center justify-center gap-gutter-sm hover:bg-on-secondary transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            disabled={submitting}
+            className={`cms-btn-press w-full h-[52px] rounded-xl bg-primary text-on-primary font-label text-label-md uppercase flex items-center justify-center gap-gutter-sm hover:bg-on-secondary transition-colors cursor-pointer disabled:opacity-65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+              submitting ? "cms-btn-shimmer" : ""
+            }`}
           >
-            <span>SUBMIT A PRAYER REQUEST</span>
+            <span>{submitting ? "SUBMITTING…" : "SUBMIT A PRAYER REQUEST"}</span>
             <SendIcon />
           </button>
 
-          <p className="flex items-start gap-gutter-sm font-meta text-meta-sm text-on-surface-muted text-pretty">
-            <ShieldCheckIcon className="shrink-0 mt-0.5" />
-            <span>{reassuranceMsg}</span>
-          </p>
+          <div
+            className={`flex items-start justify-between gap-gutter-sm font-meta text-meta-sm text-pretty ${
+              submitFailed ? "text-error-ink font-medium" : "text-on-surface-muted"
+            }`}
+          >
+            <p className="flex items-start gap-gutter-sm">
+              <ShieldCheckIcon className="shrink-0 mt-0.5" />
+              <span>{reassuranceMsg}</span>
+            </p>
+            {submitFailed && (
+              <button
+                type="button"
+                onClick={() => void submitIntention()}
+                className="cms-btn-press shrink-0 rounded-lg bg-error-ink text-white px-2.5 py-1 font-label text-[10px] uppercase cursor-pointer"
+              >
+                Retry
+              </button>
+            )}
+          </div>
         </form>
       </div>
 
@@ -176,7 +304,12 @@ export function PrayerIntentionsPanel() {
                 <div className="mt-gutter-sm flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() => togglePrayed(item.id)}
+                    onClick={(e) =>
+                      void togglePrayed(
+                        item.id,
+                        snapshotElementCenter(e.currentTarget)
+                      )
+                    }
                     className="min-h-[44px] inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
                   >
                     <motion.span

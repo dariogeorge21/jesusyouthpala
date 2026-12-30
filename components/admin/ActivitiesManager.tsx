@@ -257,7 +257,7 @@ export function ActivitiesManager({
       title: payload.title,
       activity_date: payload.activity_date,
       cover_image_id: payload.cover_image_id,
-      image_url: previewUrl ?? "/images/carol-night.jpg",
+      image_url: previewUrl ?? "",
       image_alt: payload.image_alt,
       summary: payload.summary,
       description: payload.description,

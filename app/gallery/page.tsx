@@ -3,8 +3,6 @@ import { GalleryView } from "@/components/gallery/GalleryView";
 import { HeroHeader } from "@/components/hero/HeroHeader";
 import { FooterSection } from "@/components/sections/FooterSection";
 import {
-  FALLBACK_GALLERY_PHOTOS,
-  FALLBACK_INSTAGRAM_POSTS,
   formatGalleryDate,
   GALLERY_TEAM_TABS,
   MASONRY_HEIGHT_PATTERN,
@@ -35,46 +33,31 @@ export default async function GalleryPage() {
     (item) => item.media_type === "video" && Boolean(item.instagram_video_url)
   );
 
-  const photos: GalleryPhotoItem[] =
-    cmsPhotos.length > 0
-      ? cmsPhotos.map((item, idx) => ({
-          id: item.id,
-          title: item.title,
-          caption: item.caption,
-          alt: item.alt_text || item.title,
-          imageSrc: item.photo_url as string,
-          team: item.team_name,
-          dateIso: item.captured_date,
-          dateLabel: formatGalleryDate(item.captured_date),
-          heightPx: MASONRY_HEIGHT_PATTERN[idx % MASONRY_HEIGHT_PATTERN.length],
-          externalFolderUrl: item.external_folder_url,
-        }))
-      : FALLBACK_GALLERY_PHOTOS;
+  const photos: GalleryPhotoItem[] = cmsPhotos.map((item, idx) => ({
+    id: item.id,
+    title: item.title,
+    caption: item.caption,
+    alt: item.alt_text || item.title,
+    imageSrc: item.photo_url as string,
+    team: item.team_name,
+    dateIso: item.captured_date,
+    dateLabel: formatGalleryDate(item.captured_date),
+    heightPx: MASONRY_HEIGHT_PATTERN[idx % MASONRY_HEIGHT_PATTERN.length],
+    externalFolderUrl: item.external_folder_url,
+  }));
 
-  // Match the Stitch opener trio (carol night, convention, village outreach)
-  // for fallback content, or lead with the newest 3 CMS photos when live.
-  const featuredTrio: GalleryPhotoItem[] =
-    cmsPhotos.length > 0
-      ? photos.slice(0, 3)
-      : [
-          FALLBACK_GALLERY_PHOTOS[0],
-          FALLBACK_GALLERY_PHOTOS[5],
-          FALLBACK_GALLERY_PHOTOS[9],
-        ];
+  const featuredTrio: GalleryPhotoItem[] = photos.slice(0, 3);
 
-  const instagramPosts: GalleryInstagramItem[] =
-    cmsVideos.length > 0
-      ? cmsVideos.map((item) => ({
-          id: item.id,
-          kind: "reel",
-          timeAgoLabel: `REEL · ${formatGalleryDate(item.captured_date)}`,
-          caption: item.caption || item.title,
-          alt: item.alt_text || item.title,
-          imageSrc: null,
-          href: item.instagram_video_url as string,
-          teamName: item.team_name,
-        }))
-      : FALLBACK_INSTAGRAM_POSTS;
+  const instagramPosts: GalleryInstagramItem[] = cmsVideos.map((item) => ({
+    id: item.id,
+    kind: "reel",
+    timeAgoLabel: `REEL · ${formatGalleryDate(item.captured_date)}`,
+    caption: item.caption || item.title,
+    alt: item.alt_text || item.title,
+    imageSrc: null,
+    href: item.instagram_video_url as string,
+    teamName: item.team_name,
+  }));
 
   const knownTeamValues = new Set(GALLERY_TEAM_TABS.map((t) => t.value));
   const extraTabs: GalleryTeamTab[] = [];

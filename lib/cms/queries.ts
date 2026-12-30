@@ -1,14 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { ACTIVITY_STORIES, ANNOUNCEMENTS } from "@/data/events/data";
-import { WEEKLY_CALENDAR_DAYS } from "@/data/gatherings/data";
-import { CHURCH_PRAYERS, INITIAL_INTENTIONS } from "@/data/prayer/data";
-import { TEAMS_DATA } from "@/data/teams/data";
 import type { TeamPageData } from "@/data/teams/types";
 import { hasSupabasePublicEnv } from "@/lib/supabase/env";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { buildWhatsAppHref } from "./adapters";
 import { CMS_CACHE_TAGS } from "./cache";
-import { inferOfficialMinistry } from "./ministries";
 import type {
   ActivityRecord,
   AnnouncementRecord,
@@ -20,152 +15,12 @@ import type {
   TeamRecord,
 } from "./types";
 
-function parseTimeString(label: string): string {
-  // Converts "6:30 PM" -> "18:30:00" for fallback records
-  const match = label.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return "18:00:00";
-  let hours = parseInt(match[1], 10);
-  const mins = match[2];
-  const meridiem = match[3].toUpperCase();
-  if (meridiem === "PM" && hours !== 12) hours += 12;
-  if (meridiem === "AM" && hours === 12) hours = 0;
-  return `${String(hours).padStart(2, "0")}:${mins}:00`;
-}
-
-function getFallbackTeams(): TeamRecord[] {
-  return TEAMS_DATA.map((t, idx) => {
-    const slug = t.href.replace("/teams/", "");
-    const teamType = t.category.toLowerCase().includes("council")
-      ? "council"
-      : "ministry";
-    return {
-      id: `fallback-team-${idx + 1}`,
-      slug,
-      name: t.name,
-      display_order: idx + 1,
-      team_type: teamType,
-      official_ministry:
-        teamType === "ministry" ? inferOfficialMinistry(slug, t.name) : null,
-      custom_type_label: null,
-      description: t.description,
-      coordinator_name: t.coordinatorName,
-      coordinator_phone: null,
-      coordinator_image_id: null,
-      coordinator_image_url: null,
-      tint_class: t.tintClass,
-      is_active: true,
-    };
-  });
-}
-
-function getFallbackGatherings(): GatheringRecord[] {
-  const rows: GatheringRecord[] = [];
-  for (const day of WEEKLY_CALENDAR_DAYS) {
-    for (const g of day.gatherings) {
-      const fromTime = `${g.icsStart.slice(0, 2)}:${g.icsStart.slice(2, 4)}:00`;
-      const toTime = `${g.icsEnd.slice(0, 2)}:${g.icsEnd.slice(2, 4)}:00`;
-      rows.push({
-        id: g.id,
-        title: g.title,
-        recurrence_type: g.type === "weekly" ? "recurring" : "dedicated",
-        day_of_week: g.type === "weekly" ? day.dayOffset : null,
-        specific_date: g.type === "special" ? "2026-12-08" : null,
-        from_time: fromTime || parseTimeString(g.startTimeLabel),
-        to_time: toTime,
-        location_name: g.venue,
-        directions_query: g.directionsQuery,
-        team_id: null,
-        team_name: g.team,
-        team_slug: null,
-        group_id: null,
-        group_name: null,
-        conducted_by: g.team,
-        contact_person_name: g.contactName,
-        contact_phone: g.contactPhoneDisplay,
-        special_note: g.specialNote ?? null,
-        cancelled_note: g.cancelledNote ?? null,
-        is_featured: Boolean(g.isNext),
-        is_published: true,
-      });
-    }
-  }
-  return rows;
-}
-
-function getFallbackActivities(): ActivityRecord[] {
-  const dateMap: Record<string, string> = {
-    "christmas-carol-night": "2026-12-22",
-    "campus-christmas-celebration": "2026-12-18",
-    "advent-recollection": "2026-11-30",
-    "village-mission-outreach": "2026-11-15",
-  };
-  return ACTIVITY_STORIES.map((story) => ({
-    id: story.id,
-    slug: story.id,
-    title: story.title,
-    activity_date: dateMap[story.id] ?? "2026-12-01",
-    cover_image_id: null,
-    image_url: story.imageSrc,
-    image_alt: story.imageAlt,
-    summary: story.summary,
-    description: story.description,
-    team_id: null,
-    team_name: null,
-    is_published: true,
-  }));
-}
-
-function getFallbackAnnouncements(): AnnouncementRecord[] {
-  const dateMap: Record<string, string> = {
-    "christmas-midnight-mass-choir": "2026-12-21",
-    "pala-youth-convention": "2026-12-18",
-    "christmas-day-pause": "2026-12-16",
-    "outreach-team-coordinator": "2026-12-02",
-  };
-  return ANNOUNCEMENTS.map((item) => ({
-    id: item.id,
-    title: item.title,
-    announced_date: dateMap[item.id] ?? "2026-12-01",
-    description: item.description,
-    is_new: Boolean(item.isNew),
-    team_id: null,
-    team_name: null,
-    is_published: true,
-  }));
-}
-
-function getFallbackPrayers(): PrayerRecord[] {
-  return CHURCH_PRAYERS.map((p, idx) => ({
-    id: `fallback-prayer-${idx + 1}`,
-    slug: p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-    display_order: idx + 1,
-    prayer_name: p.title,
-    content_format: "markdown",
-    prayer_content: p.fullText,
-    gdrive_url: null,
-    excerpt: p.excerpt,
-    is_published: true,
-  }));
-}
-
-function getFallbackPublicIntentions(): PrayerRequestRecord[] {
-  return INITIAL_INTENTIONS.map((item) => ({
-    id: item.id,
-    author_name: item.author,
-    request_text: item.text,
-    visibility: "public",
-    is_approved: true,
-    prayed_count: item.count,
-    created_at: new Date("2026-12-25T10:00:00Z").toISOString(),
-  }));
-}
-
 export async function getPublishedTeams(): Promise<TeamRecord[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CMS_CACHE_TAGS.teams);
 
-  if (!hasSupabasePublicEnv()) return getFallbackTeams();
+  if (!hasSupabasePublicEnv()) return [];
 
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
@@ -180,7 +35,7 @@ export async function getPublishedTeams(): Promise<TeamRecord[]> {
     .eq("is_active", true)
     .order("display_order", { ascending: true });
 
-  if (error || !data || data.length === 0) return getFallbackTeams();
+  if (error || !data || data.length === 0) return [];
 
   return data.map((row) => {
     const asset = Array.isArray(row.media_assets)
@@ -210,7 +65,7 @@ export async function getPublishedGatherings(): Promise<GatheringRecord[]> {
   cacheLife("minutes");
   cacheTag(CMS_CACHE_TAGS.gatherings);
 
-  if (!hasSupabasePublicEnv()) return getFallbackGatherings();
+  if (!hasSupabasePublicEnv()) return [];
 
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
@@ -227,7 +82,7 @@ export async function getPublishedGatherings(): Promise<GatheringRecord[]> {
     .eq("is_published", true)
     .order("from_time", { ascending: true });
 
-  if (error || !data || data.length === 0) return getFallbackGatherings();
+  if (error || !data || data.length === 0) return [];
 
   return data.map((row) => {
     const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
@@ -270,7 +125,7 @@ export async function getPrayerCornerPublicData(): Promise<{
       rosary_counter_enabled: true,
       rosary_global_count: 12480,
     },
-    intentions: getFallbackPublicIntentions(),
+    intentions: [],
   };
 
   if (!hasSupabasePublicEnv()) return fallback;
@@ -312,7 +167,7 @@ export async function getPublishedPrayers(): Promise<PrayerRecord[]> {
   cacheLife("minutes");
   cacheTag(CMS_CACHE_TAGS.prayers);
 
-  if (!hasSupabasePublicEnv()) return getFallbackPrayers();
+  if (!hasSupabasePublicEnv()) return [];
 
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
@@ -323,7 +178,7 @@ export async function getPublishedPrayers(): Promise<PrayerRecord[]> {
     .eq("is_published", true)
     .order("display_order", { ascending: true });
 
-  if (error || !data || data.length === 0) return getFallbackPrayers();
+  if (error || !data || data.length === 0) return [];
   return data;
 }
 
@@ -381,7 +236,7 @@ export async function getPublishedActivities(): Promise<ActivityRecord[]> {
   cacheLife("minutes");
   cacheTag(CMS_CACHE_TAGS.activities);
 
-  if (!hasSupabasePublicEnv()) return getFallbackActivities();
+  if (!hasSupabasePublicEnv()) return [];
 
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
@@ -398,7 +253,7 @@ export async function getPublishedActivities(): Promise<ActivityRecord[]> {
     .order("activity_date", { ascending: false })
     .limit(8);
 
-  if (error || !data || data.length === 0) return getFallbackActivities();
+  if (error || !data || data.length === 0) return [];
 
   return data.map((row) => {
     const asset = Array.isArray(row.media_assets)
@@ -411,8 +266,7 @@ export async function getPublishedActivities(): Promise<ActivityRecord[]> {
       title: row.title,
       activity_date: row.activity_date,
       cover_image_id: row.cover_image_id,
-      image_url:
-        asset?.public_url ?? row.fallback_image_url ?? "/images/carol-night.jpg",
+      image_url: asset?.public_url ?? row.fallback_image_url ?? "",
       image_alt: row.image_alt,
       summary: row.summary,
       description: row.description,
@@ -430,7 +284,7 @@ export async function getPublishedAnnouncements(): Promise<
   cacheLife("minutes");
   cacheTag(CMS_CACHE_TAGS.announcements);
 
-  if (!hasSupabasePublicEnv()) return getFallbackAnnouncements();
+  if (!hasSupabasePublicEnv()) return [];
 
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
@@ -445,7 +299,7 @@ export async function getPublishedAnnouncements(): Promise<
     .order("announced_date", { ascending: false })
     .limit(10);
 
-  if (error || !data || data.length === 0) return getFallbackAnnouncements();
+  if (error || !data || data.length === 0) return [];
 
   return data.map((row) => {
     const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
