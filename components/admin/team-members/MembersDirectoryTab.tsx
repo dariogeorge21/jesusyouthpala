@@ -131,7 +131,7 @@ export function MembersDirectoryTab({
       {/* Search & Filter Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <div className="relative flex-1 w-full sm:w-auto min-w-0 sm:min-w-[200px] sm:max-w-xs">
             <input
               type="search"
               value={search}

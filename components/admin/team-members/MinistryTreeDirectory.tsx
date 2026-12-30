@@ -286,7 +286,7 @@ export function MinistryTreeDirectory({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search members, colleges, parishes, or phone…"
             aria-label="Search ministry tree"
-            className="h-9 flex-1 min-w-[210px] max-w-sm rounded-lg border border-[#E9E0D7] bg-[#FAF8F5] px-3 text-sm text-[#28241F] placeholder:text-[#9A9086] focus:border-[#704B35] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#704B35]/15"
+            className="h-9 flex-1 w-full sm:w-auto min-w-0 sm:min-w-[210px] sm:max-w-sm rounded-lg border border-[#E9E0D7] bg-[#FAF8F5] px-3 text-sm text-[#28241F] placeholder:text-[#9A9086] focus:border-[#704B35] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#704B35]/15"
           />
 
           <select

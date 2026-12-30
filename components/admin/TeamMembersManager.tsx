@@ -15,6 +15,7 @@ import {
   CmsFeedbackBanner,
   type CmsFeedbackState,
 } from "@/components/admin/CmsUiPrimitives";
+import { applyScopedOrderMutation } from "@/lib/cms/ordering";
 import {
   GroupDrawerForm,
   type GroupFormValues,
@@ -108,13 +109,23 @@ export function TeamMembersManager({
         | { type: "delete"; id: string }
     ) => {
       if (action.type === "delete") {
-        return state.filter((g) => g.id !== action.id);
+        const target = state.find((g) => g.id === action.id);
+        if (!target) return state;
+        return applyScopedOrderMutation(
+          state,
+          (g) => g.team_id === target.team_id,
+          { type: "delete", id: action.id }
+        );
       }
-      const exists = state.some((g) => g.id === action.group.id);
-      const next = exists
-        ? state.map((g) => (g.id === action.group.id ? action.group : g))
-        : [...state, action.group];
-      return next.sort((a, b) => a.display_order - b.display_order);
+      return applyScopedOrderMutation(
+        state,
+        (g) => g.team_id === action.group.team_id,
+        {
+          type: "upsert",
+          item: action.group,
+          requestedOrder: action.group.display_order,
+        }
+      );
     }
   );
 
@@ -127,13 +138,27 @@ export function TeamMembersManager({
         | { type: "delete"; id: string }
     ) => {
       if (action.type === "delete") {
-        return state.filter((m) => m.id !== action.id);
+        const target = state.find((m) => m.id === action.id);
+        if (!target) return state;
+        return applyScopedOrderMutation(
+          state,
+          (m) =>
+            m.team_id === target.team_id &&
+            (m.group_id ?? null) === (target.group_id ?? null),
+          { type: "delete", id: action.id }
+        );
       }
-      const exists = state.some((m) => m.id === action.member.id);
-      const next = exists
-        ? state.map((m) => (m.id === action.member.id ? action.member : m))
-        : [...state, action.member];
-      return next.sort((a, b) => a.display_order - b.display_order);
+      return applyScopedOrderMutation(
+        state,
+        (m) =>
+          m.team_id === action.member.team_id &&
+          (m.group_id ?? null) === (action.member.group_id ?? null),
+        {
+          type: "upsert",
+          item: action.member,
+          requestedOrder: action.member.display_order,
+        }
+      );
     }
   );
 
