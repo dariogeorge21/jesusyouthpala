@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  BookOpenIcon,
+  CalendarDaysIcon,
+  CloudIcon,
+  HeartIcon,
+  HomeIcon,
+  MegaphoneIcon,
+  PhotoIcon,
+  RectangleGroupIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from "@heroicons/react/24/outline";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -281,10 +293,13 @@ export function AdminSidebar({
   const pathname = usePathname();
   const { prefersReducedMotion } = useMotionPrefs();
   const [loadingHref, setLoadingHref] = useState<string | null>(null);
+  const [desktopExpanded, setDesktopExpanded] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       setLoadingHref(null);
+      setMobileMenuOpen(false);
     });
     return () => window.cancelAnimationFrame(rafId);
   }, [pathname]);
@@ -309,37 +324,45 @@ export function AdminSidebar({
     isCouncil,
   });
 
-  const navLinks: NavLink[] = [
-    { href: activeBasePath, label: "Overview", visible: true },
+  const navLinks: (NavLink & {
+    Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  })[] = [
+    { href: activeBasePath, label: "Overview", visible: true, Icon: HomeIcon },
     {
       href: `${activeBasePath}/teams`,
       label: "Teams",
       visible: isCouncil && perms.canTeams,
+      Icon: RectangleGroupIcon,
     },
     {
       href: `${activeBasePath}/team-members`,
       label: "Groups & Members",
       visible: perms.canGroups || perms.canMembers,
+      Icon: UsersIcon,
     },
     {
       href: `${activeBasePath}/gatherings`,
       label: "Gathering Calendar",
       visible: perms.canCalendar,
+      Icon: CalendarDaysIcon,
     },
     {
       href: `${activeBasePath}/prayer-corner`,
       label: "Prayer Corner",
       visible: perms.canPrayerCorner || perms.canReadPrivatePrayerRequests,
+      Icon: HeartIcon,
     },
     {
       href: `${activeBasePath}/prayers`,
       label: "Prayers (Markdown)",
       visible: perms.canPrayers,
+      Icon: BookOpenIcon,
     },
     {
       href: `${activeBasePath}/gallery`,
       label: "Gallery & Videos",
       visible: perms.canGalleryImages || perms.canGalleryVideos,
+      Icon: PhotoIcon,
     },
     {
       href: `${activeBasePath}/activities`,
@@ -349,79 +372,343 @@ export function AdminSidebar({
         perms.canCreateActivities ||
         perms.canReadAnnouncements ||
         perms.canCreateAnnouncements,
+      Icon: MegaphoneIcon,
     },
     {
       href: `${activeBasePath}/media`,
       label: "Storage",
       visible: true,
+      Icon: CloudIcon,
     },
     {
       href: `${activeBasePath}/users`,
       label: "Access & Permissions",
       visible: isCouncil && perms.canUsers,
+      Icon: ShieldCheckIcon,
     },
   ].filter((item) => item.visible);
 
-  return (
-    <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto no-scrollbar">
-      <nav
-        aria-label="Workspace Modules"
-        className="rounded-deck border border-primary/20 bg-soft-white/75 p-3 space-y-1"
+  const activeItem = navLinks.find((item) =>
+    item.href === activeBasePath
+      ? pathname === activeBasePath
+      : pathname.startsWith(item.href)
+  );
+
+  const STORAGE_SIDEBAR_WARNING_BYTES = 7_500_000_000;
+  const showSidebarStorageWarning =
+    quota.usedBytes > STORAGE_SIDEBAR_WARNING_BYTES;
+
+  // Pick up to 4 primary quick-nav items for the minimalistic mobile bottom bar
+  const mobileQuickLinks = navLinks.slice(0, 4);
+
+  const renderNavLink = (
+    item: NavLink & {
+      Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+    },
+    onNavigate?: () => void
+  ) => {
+    const active =
+      item.href === activeBasePath
+        ? pathname === activeBasePath
+        : pathname.startsWith(item.href);
+    const isLoadingItem = loadingHref === item.href;
+    const { Icon } = item;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => {
+          if (item.href !== pathname) {
+            setLoadingHref(item.href);
+          }
+          onNavigate?.();
+        }}
+        aria-busy={isLoadingItem || undefined}
+        className={`cms-btn-press relative flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 font-label text-label-xs uppercase transition-colors overflow-hidden ${
+          active
+            ? "text-on-primary"
+            : isLoadingItem
+              ? "cms-btn-shimmer bg-warm-sand/90 border border-primary/30 text-on-surface"
+              : "text-on-surface hover:bg-warm-sand/70"
+        }`}
       >
-        {navLinks.map((item) => {
-          const active =
-            item.href === activeBasePath
-              ? pathname === activeBasePath
-              : pathname.startsWith(item.href);
-          const isLoadingItem = loadingHref === item.href;
+        {active && (
+          <motion.span
+            layoutId={
+              prefersReducedMotion ? undefined : "admin-sidebar-active-pill"
+            }
+            transition={MOTION_SPRINGS.navDot}
+            className="absolute inset-0 rounded-xl bg-primary z-0"
+            aria-hidden="true"
+          />
+        )}
+        <span className="relative z-10 inline-flex items-center gap-2.5 min-w-0">
+          <Icon
+            className={`h-4 w-4 shrink-0 ${
+              active ? "text-on-primary" : "text-primary/75"
+            }`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {isLoadingItem && (
+          <span className="relative z-10">
+            <Win10Spinner
+              size="sm"
+              className={active ? "text-on-primary" : "text-primary"}
+              label={`Loading ${item.label}`}
+            />
+          </span>
+        )}
+      </Link>
+    );
+  };
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => {
-                if (item.href !== pathname) {
-                  setLoadingHref(item.href);
-                }
-              }}
-              aria-busy={isLoadingItem || undefined}
-              className={`cms-btn-press relative flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 font-label text-label-xs uppercase transition-colors overflow-hidden ${
-                active
-                  ? "text-on-primary"
-                  : isLoadingItem
-                    ? "cms-btn-shimmer bg-warm-sand/90 border border-primary/30 text-on-surface"
-                    : "text-on-surface hover:bg-warm-sand/70"
-              }`}
+  return (
+    <>
+      <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto no-scrollbar">
+        <nav
+          aria-label="Workspace Modules"
+          className="rounded-deck border border-primary/20 bg-soft-white/80 p-3 overflow-hidden"
+        >
+          {/* Animated Chevron Toggle Header */}
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                setMobileMenuOpen((v) => !v);
+              } else {
+                setDesktopExpanded((v) => !v);
+              }
+            }}
+            aria-expanded={desktopExpanded}
+            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-warm-sand/60 cursor-pointer"
+          >
+            <div className="min-w-0">
+              <span className="block font-label text-[10px] uppercase tracking-wider text-on-surface-muted">
+                Workspace Menu
+              </span>
+              <span className="block truncate text-xs font-medium text-on-surface lg:hidden">
+                {activeItem?.label ?? "Overview"}
+              </span>
+            </div>
+
+            <motion.svg
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { rotate: desktopExpanded ? 180 : 0 }
+              }
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="hidden lg:block h-4 w-4 shrink-0 text-on-surface-muted"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
             >
-              {active && (
-                <motion.span
-                  layoutId={
-                    prefersReducedMotion ? undefined : "admin-sidebar-active-pill"
-                  }
-                  transition={MOTION_SPRINGS.navDot}
-                  className="absolute inset-0 rounded-xl bg-primary z-0"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="relative z-10 truncate">{item.label}</span>
-              {isLoadingItem && (
-                <span className="relative z-10">
-                  <Win10Spinner
-                    size="sm"
-                    className={active ? "text-on-primary" : "text-primary"}
-                    label={`Loading ${item.label}`}
-                  />
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
+              <polyline points="6 9 12 15 18 9" />
+            </motion.svg>
 
-      <R2StorageBanner
-        quota={quota}
-        storageHref={`${activeBasePath}/media`}
-      />
-    </aside>
+            <motion.svg
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { rotate: mobileMenuOpen ? 180 : 0 }
+              }
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:hidden h-4 w-4 shrink-0 text-on-surface-muted"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </motion.svg>
+          </button>
+
+          {/* Desktop Animated Collapsible List */}
+          <AnimatePresence initial={false}>
+            {desktopExpanded && (
+              <motion.div
+                key="desktop-nav-items"
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
+                }
+                animate={
+                  prefersReducedMotion
+                    ? { opacity: 1 }
+                    : { height: "auto", opacity: 1 }
+                }
+                exit={
+                  prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
+                }
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="hidden lg:block overflow-hidden"
+              >
+                <div className="mt-2 pt-2 border-t border-primary/10 space-y-1">
+                  {navLinks.map((item) => renderNavLink(item))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Mobile Inline Expandable List */}
+          <AnimatePresence initial={false}>
+            {mobileMenuOpen && (
+              <motion.div
+                key="mobile-inline-nav-items"
+                initial={
+                  prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
+                }
+                animate={
+                  prefersReducedMotion
+                    ? { opacity: 1 }
+                    : { height: "auto", opacity: 1 }
+                }
+                exit={
+                  prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
+                }
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="lg:hidden overflow-hidden"
+              >
+                <div className="mt-2 pt-2 border-t border-primary/10 space-y-1">
+                  {navLinks.map((item) =>
+                    renderNavLink(item, () => setMobileMenuOpen(false))
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </nav>
+
+        {showSidebarStorageWarning && (
+          <div className="hidden lg:block">
+            <R2StorageBanner
+              quota={quota}
+              storageHref={`${activeBasePath}/media`}
+            />
+          </div>
+        )}
+      </aside>
+
+      {/* Minimalistic Mobile Bottom Footer Navigation */}
+      <footer
+        aria-label="Mobile workspace navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-primary/15 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_22px_-12px_rgba(111,78,55,0.2)]"
+      >
+        <div className="grid grid-cols-5 items-center h-16 px-1">
+          {mobileQuickLinks.map((item) => {
+            const active =
+              item.href === activeBasePath
+                ? pathname === activeBasePath
+                : pathname.startsWith(item.href);
+            const shortLabel =
+              item.label === "Groups & Members"
+                ? "Members"
+                : item.label === "Gathering Calendar"
+                  ? "Calendar"
+                  : item.label === "Gallery & Videos"
+                    ? "Gallery"
+                    : item.label === "Activities & Notices"
+                      ? "Notices"
+                      : item.label === "Prayers (Markdown)"
+                        ? "Prayers"
+                        : item.label === "Access & Permissions"
+                          ? "Access"
+                          : item.label;
+
+            const { Icon } = item;
+            return (
+              <Link
+                key={`mob-${item.href}`}
+                href={item.href}
+                onClick={() => {
+                  if (item.href !== pathname) setLoadingHref(item.href);
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex flex-col items-center justify-center gap-1 h-full px-1 transition-colors ${
+                  active ? "text-primary font-semibold" : "text-on-surface-muted"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate max-w-full text-[10px] leading-none">
+                  {shortLabel}
+                </span>
+              </Link>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-expanded={mobileMenuOpen}
+            className={`flex flex-col items-center justify-center gap-1 h-full px-1 cursor-pointer transition-colors ${
+              mobileMenuOpen
+                ? "text-primary font-semibold"
+                : "text-on-surface-muted"
+            }`}
+          >
+            <motion.svg
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { rotate: mobileMenuOpen ? 180 : 0 }
+              }
+              transition={{ duration: 0.2 }}
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              aria-hidden="true"
+            >
+              <polyline points="18 15 12 9 6 15" />
+            </motion.svg>
+            <span className="text-[10px] leading-none">Menu</span>
+          </button>
+        </div>
+      </footer>
+
+      {/* Mobile Slide-Up Full Menu Sheet (triggered from bottom footer Menu button) */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden fixed inset-0 z-30 bg-black/30 backdrop-blur-[1px]"
+          >
+            <motion.div
+              initial={prefersReducedMotion ? false : { y: "100%" }}
+              animate={{ y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              onClick={(e) => e.stopPropagation()}
+              className="fixed bottom-16 inset-x-0 max-h-[72dvh] overflow-y-auto rounded-t-2xl border-t border-primary/20 bg-white p-4 pb-6 shadow-2xl space-y-3"
+            >
+              <div className="mx-auto h-1 w-10 rounded-full bg-primary/20" />
+              <div className="space-y-1">
+                {navLinks.map((item) =>
+                  renderNavLink(item, () => setMobileMenuOpen(false))
+                )}
+              </div>
+              {showSidebarStorageWarning && (
+                <div className="pt-2 border-t border-primary/10">
+                  <R2StorageBanner
+                    quota={quota}
+                    storageHref={`${activeBasePath}/media`}
+                  />
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

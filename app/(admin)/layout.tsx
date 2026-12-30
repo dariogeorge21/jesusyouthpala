@@ -71,7 +71,7 @@ export default function AdminWorkspaceGroupLayout({
             </header>
             <div className="border-b border-primary/15 bg-soft-white/55 py-6 px-5 md:px-10 flex flex-col items-center gap-2.5">
               <div className="h-2.5 w-32 rounded-full cms-skeleton-shimmer" />
-              <div className="h-11 w-72 sm:w-96 rounded-xl cms-skeleton-shimmer" />
+              <div className="h-11 w-full max-w-72 sm:max-w-96 rounded-xl cms-skeleton-shimmer" />
             </div>
           </>
         }
@@ -79,7 +79,7 @@ export default function AdminWorkspaceGroupLayout({
         <AdminTopBarSlot />
       </Suspense>
 
-      <div className="max-w-[1440px] w-full mx-auto px-5 md:px-10 py-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 md:px-10 py-5 md:py-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 items-start">
         <Suspense
           fallback={
             <aside className="lg:col-span-3 space-y-4">
@@ -102,7 +102,7 @@ export default function AdminWorkspaceGroupLayout({
         </Suspense>
 
         {/* Always render {children} so child segments are never dropped during instant validation */}
-        <main className="lg:col-span-9 min-w-0">{children}</main>
+        <main className="lg:col-span-9 min-w-0 pb-24 lg:pb-0">{children}</main>
       </div>
     </div>
   );
