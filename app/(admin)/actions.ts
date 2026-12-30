@@ -268,6 +268,54 @@ export async function upsertTeamAction(input: unknown): Promise<ActionResult> {
   }
 }
 
+export async function reorderTeamAction(
+  id: string,
+  targetOrder: number
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    if (!isSuperAdmin(session)) {
+      return { ok: false, error: "Forbidden." };
+    }
+    const safeOrder = Math.max(1, Math.floor(targetOrder));
+    const admin = createAdminSupabaseClient();
+
+    const { data: team } = await admin
+      .from("teams")
+      .select("id, name")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!team) {
+      return { ok: false, error: "Team not found." };
+    }
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "teams",
+      targetId: id,
+      requestedOrder: safeOrder,
+      mode: "upsert",
+    });
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "team.reordered",
+      entityType: "teams",
+      entityId: id,
+      metadata: { name: team.name, target_order: safeOrder },
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.teams]);
+    revalidatePath("/");
+    revalidatePath("/teams", "layout");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
 export async function cleanupOrphanedMediaAction(
   assetId: string
 ): Promise<ActionResult> {

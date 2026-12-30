@@ -7,11 +7,12 @@ import { useRouter } from "next/navigation";
 import {
   cleanupOrphanedMediaAction,
   deleteTeamAction,
+  reorderTeamAction,
   upsertTeamAction,
 } from "@/app/(admin)/actions";
+import { SilkReorderGrid } from "@/components/admin/SilkReorderGrid";
 import {
   CmsActionButton,
-  CmsAnimatedRow,
   CmsFeedbackBanner,
   HoldConfirmButton,
   type CmsFeedbackState,
@@ -25,6 +26,11 @@ import {
   snapshotElementCenter,
   type ParticleOriginSnapshot,
 } from "@/components/ui/CrudParticles";
+import {
+  applyDeleteOrder,
+  applyInsertOrder,
+  applyMoveOrder,
+} from "@/lib/cms/ordering";
 import {
   getOfficialMinistryByKey,
   getOfficialMinistryLabel,
@@ -167,6 +173,7 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
   );
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<CmsFeedbackState | null>(null);
   const [retryAction, setRetryAction] = useState<(() => Promise<void>) | null>(
@@ -182,13 +189,12 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
         | { type: "delete"; id: string }
     ) => {
       if (action.type === "delete") {
-        return state.filter((t) => t.id !== action.id);
+        return applyDeleteOrder(state, action.id);
       }
       const exists = state.some((t) => t.id === action.team.id);
-      const next = exists
-        ? state.map((t) => (t.id === action.team.id ? action.team : t))
-        : [...state, action.team];
-      return next.sort((a, b) => a.display_order - b.display_order);
+      return exists
+        ? applyMoveOrder(state, action.team, action.team.display_order)
+        : applyInsertOrder(state, action.team, action.team.display_order);
     }
   );
 
@@ -263,6 +269,52 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
     setIsActive(true);
     setTouched({});
     if (closePanel) setShowForm(false);
+  };
+
+  const runReorderTeam = (
+    teamId: string,
+    targetOrder: number,
+    originEl?: HTMLElement | null
+  ) => {
+    const team = optimisticTeams.find((t) => t.id === teamId);
+    if (!team) return;
+    const clampedOrder = Math.max(
+      1,
+      Math.min(optimisticTeams.length, Math.floor(targetOrder))
+    );
+    if (clampedOrder === team.display_order) return;
+
+    setReorderingId(teamId);
+    setFeedback(null);
+    setRetryAction(null);
+    const originSnap = snapshotElementCenter(originEl ?? null);
+
+    startTransition(async () => {
+      applyOptimisticTeam({
+        type: "upsert",
+        team: { ...team, display_order: clampedOrder },
+      });
+
+      const res = await reorderTeamAction(teamId, clampedOrder);
+      setReorderingId(null);
+
+      if (!res.ok) {
+        setFeedback({
+          type: "err",
+          text: res.error ?? "Unable to reorder team. Please try again.",
+        });
+        setRetryAction(() => async () => runReorderTeam(teamId, clampedOrder));
+        router.refresh();
+        return;
+      }
+
+      emitCrudParticles("update", originSnap);
+      setFeedback({
+        type: "ok",
+        text: `Moved "${team.name}" to position #${String(clampedOrder).padStart(2, "0")}.`,
+      });
+      router.refresh();
+    });
   };
 
   const scrollToForm = () => {
@@ -519,6 +571,24 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
                 {optimisticTeams.length}{" "}
                 {optimisticTeams.length === 1 ? "team" : "teams"}
               </span>
+              {optimisticTeams.length > 1 && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-on-surface-muted">
+                  <svg
+                    className="h-3.5 w-3.5 opacity-70"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="5.5" cy="3.5" r="1.25" />
+                    <circle cx="10.5" cy="3.5" r="1.25" />
+                    <circle cx="5.5" cy="8" r="1.25" />
+                    <circle cx="10.5" cy="8" r="1.25" />
+                    <circle cx="5.5" cy="12.5" r="1.25" />
+                    <circle cx="10.5" cy="12.5" r="1.25" />
+                  </svg>
+                  Hold &amp; drag cards to reorder
+                </span>
+              )}
             </div>
           </div>
 
@@ -553,111 +623,156 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            <AnimatePresence initial={false}>
-              {optimisticTeams.map((team) => {
-                const isBeingEdited = editingId === team.id;
-                const officialLabel = getOfficialMinistryLabel(
-                  team.official_ministry ??
-                    inferOfficialMinistry(team.slug, team.name)
-                );
-                const typeLabel =
-                  team.team_type === "ministry" && officialLabel
-                    ? officialLabel
-                    : team.team_type;
+          <SilkReorderGrid
+            items={optimisticTeams}
+            disabled={reorderingId !== null || deletingId !== null}
+            onReorder={runReorderTeam}
+            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+            renderItem={(team, index, dragMeta) => {
+              const isBeingEdited = editingId === team.id;
+              const officialLabel = getOfficialMinistryLabel(
+                team.official_ministry ??
+                  inferOfficialMinistry(team.slug, team.name)
+              );
+              const typeLabel =
+                team.team_type === "ministry" && officialLabel
+                  ? officialLabel
+                  : team.team_type;
+              const isMoving = reorderingId === team.id;
 
-                return (
-                  <CmsAnimatedRow
-                    key={team.id}
-                    id={team.id}
-                    pending={team.id.startsWith("opt-")}
-                    className={`flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-colors ${
-                      isBeingEdited
-                        ? "border-primary bg-warm-sand/55 shadow-sm"
+              return (
+                <div
+                  className={`flex h-full flex-col justify-between gap-4 rounded-2xl border p-5 transition-all duration-200 ${
+                    isBeingEdited
+                      ? "border-primary bg-warm-sand/55 shadow-sm"
+                      : dragMeta.isHolding
+                        ? "border-primary/45 bg-soft-white shadow-md"
                         : "border-primary/18 bg-warm-sand/25 hover:border-primary/35 hover:bg-warm-sand/45"
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          {team.coordinator_image_url && (
-                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-primary/20 bg-soft-white">
-                              <Image
-                                src={team.coordinator_image_url}
-                                alt={team.coordinator_name}
-                                fill
-                                sizes="48px"
-                                className="object-cover"
-                              />
-                            </div>
-                          )}
-
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-full bg-soft-white border border-primary/15 px-2 py-0.5 font-label text-[10px] uppercase text-on-surface-muted tabular-nums">
-                                #{String(team.display_order).padStart(2, "0")}
-                              </span>
-                              <span className="rounded-full bg-warm-sand px-2 py-0.5 font-label text-[10px] uppercase text-on-surface-muted">
-                                {typeLabel}
-                              </span>
-                              {!team.is_active && (
-                                <span className="rounded-full bg-red-100 px-2 py-0.5 font-label text-[10px] uppercase text-red-900">
-                                  Hidden
-                                </span>
-                              )}
-                            </div>
-                            <h2 className="mt-1.5 font-display text-lg text-on-surface leading-snug truncate">
-                              {team.name}
-                            </h2>
+                  } ${isMoving ? "opacity-75" : ""}`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {team.coordinator_image_url && (
+                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-primary/20 bg-soft-white">
+                            <Image
+                              src={team.coordinator_image_url}
+                              alt={team.coordinator_name}
+                              fill
+                              sizes="48px"
+                              className="object-cover"
+                            />
                           </div>
+                        )}
+
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-soft-white border border-primary/15 px-2 py-0.5 font-label text-[10px] uppercase text-on-surface-muted tabular-nums">
+                              #{String(index + 1).padStart(2, "0")}
+                            </span>
+                            <span className="rounded-full bg-warm-sand px-2 py-0.5 font-label text-[10px] uppercase text-on-surface-muted">
+                              {typeLabel}
+                            </span>
+                            {!team.is_active && (
+                              <span className="rounded-full bg-red-100 px-2 py-0.5 font-label text-[10px] uppercase text-red-900">
+                                Hidden
+                              </span>
+                            )}
+                          </div>
+                          <h2 className="mt-1.5 font-display text-lg text-on-surface leading-snug truncate">
+                            {team.name}
+                          </h2>
                         </div>
                       </div>
 
-                      <p className="text-xs text-on-surface-muted leading-relaxed line-clamp-2">
-                        {team.description}
+                      {/* Subtle grip handle + accessible move buttons */}
+                      {optimisticTeams.length > 1 && (
+                        <div className="flex items-center gap-1 shrink-0" data-no-drag="true">
+                          <button
+                            type="button"
+                            onClick={dragMeta.moveUp}
+                            disabled={dragMeta.isFirst || reorderingId !== null}
+                            aria-label={`Move ${team.name} up`}
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-primary/15 bg-soft-white/80 text-on-surface-muted hover:text-on-surface hover:bg-warm-sand disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                          >
+                            <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4 10l4-4 4 4" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={dragMeta.moveDown}
+                            disabled={dragMeta.isLast || reorderingId !== null}
+                            aria-label={`Move ${team.name} down`}
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-primary/15 bg-soft-white/80 text-on-surface-muted hover:text-on-surface hover:bg-warm-sand disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                          >
+                            <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4 6l4 4 4-4" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            {...dragMeta.dragHandleProps}
+                            aria-label={`Hold and drag to reorder ${team.name}`}
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-on-surface-muted/75 hover:text-on-surface hover:bg-warm-sand/80 cursor-grab active:cursor-grabbing touch-none"
+                          >
+                            <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                              <circle cx="5.5" cy="3.5" r="1.25" />
+                              <circle cx="10.5" cy="3.5" r="1.25" />
+                              <circle cx="5.5" cy="8" r="1.25" />
+                              <circle cx="10.5" cy="8" r="1.25" />
+                              <circle cx="5.5" cy="12.5" r="1.25" />
+                              <circle cx="10.5" cy="12.5" r="1.25" />
+                            </svg>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="text-xs text-on-surface-muted leading-relaxed line-clamp-2">
+                      {team.description}
+                    </p>
+                  </div>
+
+                  <div className="space-y-3 pt-3 border-t border-primary/12">
+                    <div className="text-xs text-on-surface space-y-0.5">
+                      <p className="truncate">
+                        <span className="text-on-surface-muted">
+                          Coordinator:{" "}
+                        </span>
+                        <span className="font-medium">
+                          {team.coordinator_name}
+                        </span>
                       </p>
-                    </div>
-
-                    <div className="space-y-3 pt-3 border-t border-primary/12">
-                      <div className="text-xs text-on-surface space-y-0.5">
-                        <p className="truncate">
-                          <span className="text-on-surface-muted">
-                            Coordinator:{" "}
-                          </span>
-                          <span className="font-medium">
-                            {team.coordinator_name}
-                          </span>
+                      {team.coordinator_phone && (
+                        <p className="truncate text-on-surface-muted tabular-nums">
+                          Phone: {team.coordinator_phone}
                         </p>
-                        {team.coordinator_phone && (
-                          <p className="truncate text-on-surface-muted tabular-nums">
-                            Phone: {team.coordinator_phone}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(team)}
-                          className="cms-btn-press rounded-lg border border-primary/25 bg-soft-white px-3.5 py-1.5 font-label text-label-xs uppercase hover:bg-warm-sand cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <HoldConfirmButton
-                          label="Delete"
-                          holdingLabel="Deleting"
-                          pendingLabel="Removing…"
-                          ariaLabel={`Hold to delete ${team.name}`}
-                          pending={deletingId === team.id}
-                          onConfirm={(origin) => runDeleteTeam(team, origin)}
-                        />
-                      </div>
+                      )}
                     </div>
-                  </CmsAnimatedRow>
-                );
-              })}
-            </AnimatePresence>
-          </div>
+
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(team)}
+                        className="cms-btn-press rounded-lg border border-primary/25 bg-soft-white px-3.5 py-1.5 font-label text-label-xs uppercase hover:bg-warm-sand cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <HoldConfirmButton
+                        label="Delete"
+                        holdingLabel="Deleting"
+                        pendingLabel="Removing…"
+                        ariaLabel={`Hold to delete ${team.name}`}
+                        pending={deletingId === team.id}
+                        onConfirm={(origin) => runDeleteTeam(team, origin)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            }}
+          />
         )}
       </div>
 
