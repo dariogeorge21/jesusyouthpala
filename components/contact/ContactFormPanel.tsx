@@ -151,12 +151,19 @@ export function ContactFormPanel() {
                 noValidate
               >
                 <div>
-                  <label
-                    htmlFor="full-name"
-                    className="block font-meta text-meta-sm font-medium text-on-surface mb-gutter-sm"
-                  >
-                    Full Name
-                  </label>
+                  <div className="flex items-center justify-between mb-gutter-sm">
+                    <label
+                      htmlFor="full-name"
+                      className="block font-meta text-meta-sm font-medium text-on-surface"
+                    >
+                      Full Name
+                    </label>
+                    {fullName.trim().length >= 2 && (
+                      <span className="font-meta text-[11px] font-medium text-success-ink">
+                        Looks good ✓
+                      </span>
+                    )}
+                  </div>
                   <div className="relative">
                     <input
                       id="full-name"
@@ -186,12 +193,19 @@ export function ContactFormPanel() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="email-address"
-                    className="block font-meta text-meta-sm font-medium text-on-surface mb-gutter-sm"
-                  >
-                    Email Address
-                  </label>
+                  <div className="flex items-center justify-between mb-gutter-sm">
+                    <label
+                      htmlFor="email-address"
+                      className="block font-meta text-meta-sm font-medium text-on-surface"
+                    >
+                      Email Address
+                    </label>
+                    {!emailError && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && (
+                      <span className="font-meta text-[11px] font-medium text-success-ink">
+                        Valid email ✓
+                      </span>
+                    )}
+                  </div>
                   <motion.div
                     key={shakeKey}
                     className="relative"
@@ -343,9 +357,20 @@ export function ContactFormPanel() {
                     aria-hidden="true"
                   />
                 </div>
-                <div className="mt-gutter-xs flex justify-end">
-                  <span className="font-meta text-meta-sm text-on-surface-muted">
-                    A few lines is plenty
+                <div className="mt-gutter-xs flex items-center justify-between">
+                  <span
+                    className={`font-meta text-meta-sm ${
+                      message.trim().length >= 10
+                        ? "text-success-ink"
+                        : "text-on-surface-muted"
+                    }`}
+                  >
+                    {message.trim().length >= 10
+                      ? "Ready to send ✓"
+                      : "A few lines is plenty"}
+                  </span>
+                  <span className="font-meta text-meta-sm text-on-surface-muted tabular-nums">
+                    {message.length} / 500
                   </span>
                 </div>
               </div>
