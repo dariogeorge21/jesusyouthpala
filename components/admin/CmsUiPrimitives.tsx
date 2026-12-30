@@ -311,6 +311,7 @@ export function CmsActionButton({
   disabled = false,
   variant = "primary",
   size = "md",
+  magnetic,
   onClick,
   children,
   pendingLabel,
@@ -321,12 +322,34 @@ export function CmsActionButton({
   disabled?: boolean;
   variant?: "primary" | "secondary" | "danger";
   size?: "sm" | "md";
+  magnetic?: boolean;
   onClick?: () => void;
   children: ReactNode;
   pendingLabel?: string;
   className?: string;
 }) {
-  const { prefersReducedMotion } = useMotionPrefs();
+  const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const enableMagnetic =
+    (magnetic ?? variant === "primary") &&
+    !prefersReducedMotion &&
+    !isTouchDevice &&
+    !disabled &&
+    !pending;
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!enableMagnetic) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 9;
+    const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 7;
+    setOffset({ x: dx, y: dy });
+  };
+
+  const resetOffset = () => {
+    if (offset.x !== 0 || offset.y !== 0) {
+      setOffset({ x: 0, y: 0 });
+    }
+  };
 
   const styleByVariant = {
     primary:
@@ -347,6 +370,12 @@ export function CmsActionButton({
       type={type}
       disabled={disabled || pending}
       onClick={onClick}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetOffset}
+      animate={
+        enableMagnetic ? { x: offset.x, y: offset.y } : { x: 0, y: 0 }
+      }
+      transition={{ type: "spring", stiffness: 320, damping: 22, mass: 0.6 }}
       whileTap={
         prefersReducedMotion || disabled || pending
           ? undefined
