@@ -120,7 +120,7 @@ export function TactileCalendarPicker({
           >
             ‹
           </button>
-          <span className="min-w-[140px] text-center font-title text-sm font-medium text-on-surface">
+          <span className="min-w-0 sm:min-w-[140px] text-center font-title text-sm font-medium text-on-surface">
             {MONTH_NAMES[viewMonth]} {viewYear}
           </span>
           <button

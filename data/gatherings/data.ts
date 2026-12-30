@@ -11,7 +11,7 @@ export const CALENDAR_TEAM_FILTERS = [
   "Campus Team",
   "Teens Team",
   "Music Team",
-  "Formation Team",
+  "Mission Team",
   "Parish Team",
 ] as const;
 
@@ -163,9 +163,9 @@ export const WEEKLY_CALENDAR_DAYS: CalendarDayTemplate[] = [
     dayOffset: 5,
     gatherings: [
       {
-        id: "sat-formation",
-        title: "Formation Session",
-        team: "Formation Team",
+        id: "sat-mission-prep",
+        title: "Mission Outreach Prep",
+        team: "Mission Team",
         type: "weekly",
         startTimeLabel: "3:00 PM",
         endTimeLabel: "until 5:00 PM",
@@ -174,7 +174,7 @@ export const WEEKLY_CALENDAR_DAYS: CalendarDayTemplate[] = [
         recurrenceLabel: "Every Saturday",
         venue: "Youth Centre, Pala",
         directionsQuery: "Jesus+Youth+Centre+Pala+Kerala",
-        contactName: "Sneha Kurian",
+        contactName: "Alen George",
         contactPhoneDisplay: "+91 98XXX XXXXX",
         contactPhoneHref: "tel:+919800011106",
       },

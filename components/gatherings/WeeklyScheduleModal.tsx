@@ -1,13 +1,16 @@
 import { WEEKLY_SCHEDULE } from "@/data/gatherings/data";
+import type { WeeklyScheduleDay } from "@/data/gatherings/types";
 
 interface WeeklyScheduleModalProps {
   open: boolean;
   onClose: () => void;
+  weeklySchedule?: WeeklyScheduleDay[];
 }
 
 export function WeeklyScheduleModal({
   open,
   onClose,
+  weeklySchedule = WEEKLY_SCHEDULE,
 }: WeeklyScheduleModalProps) {
   if (!open) return null;
 
@@ -46,7 +49,7 @@ export function WeeklyScheduleModal({
         </div>
 
         <div className="mt-gutter-lg divide-y divide-primary/20">
-          {WEEKLY_SCHEDULE.map((day) => (
+          {weeklySchedule.map((day) => (
             <div
               key={day.day}
               className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start"

@@ -574,19 +574,20 @@ export function GatheringWizard({
 
       {/* Progress Stepper */}
       <nav aria-label="Wizard progress" className="mt-6">
-        <ol className="grid grid-cols-5 gap-2">
+        <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
           {WIZARD_STEPS.map((s) => {
             const isCurrent = s.id === step;
             const isDone = s.id < step;
             return (
-              <li key={s.id}>
+              <li key={s.id} className="min-w-0">
                 <button
                   type="button"
                   disabled={s.id > step}
                   onClick={() => {
                     if (s.id < step) setStep(s.id);
                   }}
-                  className={`w-full rounded-lg border px-2.5 py-2 text-left transition-all ${
+                  aria-label={`Step ${s.id}: ${s.title}`}
+                  className={`w-full rounded-lg border px-1.5 sm:px-2.5 py-2 text-center sm:text-left transition-all ${
                     isCurrent
                       ? "border-primary bg-primary text-on-primary shadow-sm"
                       : isDone
@@ -594,17 +595,18 @@ export function GatheringWizard({
                       : "border-primary/12 bg-soft-white text-on-surface-muted/70 cursor-not-allowed"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center justify-center sm:justify-between gap-1">
                     <span className="font-label text-[10px] uppercase tracking-wider opacity-80">
-                      Step {s.id}
+                      <span className="hidden sm:inline">Step </span>
+                      {s.id}
                     </span>
                     {isDone && (
-                      <span className="text-[11px] font-semibold text-primary">
+                      <span className="hidden sm:inline text-[11px] font-semibold text-primary">
                         ✓
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 truncate text-xs font-medium">
+                  <p className="mt-0.5 hidden sm:block truncate text-xs font-medium">
                     {s.short}
                   </p>
                 </button>

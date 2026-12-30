@@ -14,6 +14,7 @@ import {
   WEEKLY_CALENDAR_DAYS,
 } from "@/data/gatherings/data";
 import type {
+  CalendarDayTemplate,
   CalendarGathering,
   GatheringRecurrence,
 } from "@/data/gatherings/types";
@@ -133,7 +134,13 @@ function CalendarArrowUpIcon({ className = "" }: { className?: string }) {
   );
 }
 
-export function CalendarView() {
+export function CalendarView({
+  days = WEEKLY_CALENDAR_DAYS,
+  teamFilters = [...CALENDAR_TEAM_FILTERS],
+}: {
+  days?: CalendarDayTemplate[];
+  teamFilters?: string[];
+}) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [teamFilter, setTeamFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -161,7 +168,7 @@ export function CalendarView() {
   );
 
   const computedDays = useMemo(() => {
-    return WEEKLY_CALENDAR_DAYS.map((dayTemplate) => {
+    return days.map((dayTemplate) => {
       const date = addDays(weekMonday, dayTemplate.dayOffset);
       const isCurrentWeekToday = weekOffset === 0 && Boolean(dayTemplate.isDefaultToday);
 
@@ -189,7 +196,7 @@ export function CalendarView() {
         visibleGatherings,
       };
     });
-  }, [weekMonday, weekOffset, teamFilter, typeFilter]);
+  }, [days, weekMonday, weekOffset, teamFilter, typeFilter]);
 
   const handleAddSingleIcs = (
     gathering: CalendarGathering,
@@ -405,7 +412,7 @@ export function CalendarView() {
                 className="bg-transparent border-0 border-b border-primary/35 pr-6 py-1 font-body text-body-xs text-on-surface appearance-none focus:outline-none focus:border-primary cursor-pointer"
               >
                 <option value="all">All teams</option>
-                {CALENDAR_TEAM_FILTERS.map((team) => (
+                {teamFilters.map((team) => (
                   <option key={team} value={team}>
                     {team}
                   </option>
