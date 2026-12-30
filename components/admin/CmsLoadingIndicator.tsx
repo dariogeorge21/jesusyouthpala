@@ -396,6 +396,8 @@ export function CmsRouteTransitionBar() {
  */
 export function CmsWorkspaceLoading() {
   const router = useRouter();
+  const pathname = usePathname();
+  const sectionName = resolveRouteTabName(pathname);
   const [progress, setProgress] = useState(14);
   const [stageStep, setStageStep] = useState(1);
   const [isDelayed, setIsDelayed] = useState(false);
@@ -449,7 +451,7 @@ export function CmsWorkspaceLoading() {
         <Win10Spinner size="lg" label={stageLabel} />
         <div className="w-full max-w-md space-y-2.5">
           <p className="font-display text-xl text-on-surface">
-            {isDelayed ? "Please wait while we load" : "Preparing Workspace"}
+            {isDelayed ? "Please wait while we load" : `Preparing ${sectionName}`}
           </p>
           <CmsCompletionBar progress={progress} label={stageLabel} />
         </div>
