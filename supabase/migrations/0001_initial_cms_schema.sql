@@ -822,6 +822,7 @@ CREATE TABLE IF NOT EXISTS public.activities (
   summary TEXT NOT NULL,
   description TEXT NOT NULL,
   team_id UUID REFERENCES public.teams(id) ON DELETE SET NULL,
+  display_order INTEGER NOT NULL DEFAULT 1 CHECK (display_order > 0),
   is_published BOOLEAN NOT NULL DEFAULT true,
   created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
@@ -843,6 +844,7 @@ CREATE TABLE IF NOT EXISTS public.announcements (
   description TEXT NOT NULL,
   is_new BOOLEAN NOT NULL DEFAULT true,
   is_published BOOLEAN NOT NULL DEFAULT true,
+  display_order INTEGER NOT NULL DEFAULT 1 CHECK (display_order > 0),
   team_id UUID REFERENCES public.teams(id) ON DELETE SET NULL,
   created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
@@ -1258,7 +1260,7 @@ DECLARE
   v_pos INTEGER;
   v_final_ids UUID[];
 BEGIN
-  IF p_table NOT IN ('teams', 'team_groups', 'team_members', 'prayers', 'gallery_items') THEN
+  IF p_table NOT IN ('teams', 'team_groups', 'team_members', 'prayers', 'gallery_items', 'activities', 'announcements') THEN
     RAISE EXCEPTION 'Unsupported ordering table: %', p_table;
   END IF;
 
@@ -1270,6 +1272,8 @@ BEGIN
     WHEN 'teams' THEN 'teams:global'
     WHEN 'prayers' THEN 'prayers:global'
     WHEN 'gallery_items' THEN 'gallery_items:global'
+    WHEN 'activities' THEN 'activities:global'
+    WHEN 'announcements' THEN 'announcements:global'
     WHEN 'team_groups' THEN 'team_groups:' || COALESCE(p_team_id::text, '')
     WHEN 'team_members' THEN 'team_members:' || COALESCE(p_team_id::text, '') || ':' || COALESCE(p_group_id::text, 'parent')
   END;
@@ -1285,6 +1289,12 @@ BEGIN
   ELSIF p_table = 'gallery_items' THEN
     SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
     INTO v_ids FROM public.gallery_items WHERE id <> p_target_id;
+  ELSIF p_table = 'activities' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, activity_date DESC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.activities WHERE id <> p_target_id;
+  ELSIF p_table = 'announcements' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, announced_date DESC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.announcements WHERE id <> p_target_id;
   ELSIF p_table = 'team_groups' THEN
     SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
     INTO v_ids FROM public.team_groups WHERE team_id = p_team_id AND id <> p_target_id;
@@ -1327,6 +1337,16 @@ BEGIN
       WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
     ELSIF p_table = 'gallery_items' THEN
       UPDATE public.gallery_items t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'activities' THEN
+      UPDATE public.activities t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'announcements' THEN
+      UPDATE public.announcements t
       SET display_order = u.pos::integer
       FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
       WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;

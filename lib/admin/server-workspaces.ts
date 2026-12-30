@@ -697,21 +697,25 @@ export async function loadWorkspaceActivitiesPageData(ctx: WorkspaceContext) {
     .select(
       `
       id, slug, title, activity_date, cover_image_id, fallback_image_url,
-      image_alt, summary, description, team_id, is_published,
+      image_alt, summary, description, team_id, display_order, is_published,
+      created_at, updated_at,
       media_assets:cover_image_id ( public_url ),
       teams:team_id ( name )
     `
     )
+    .order("display_order", { ascending: true })
     .order("activity_date", { ascending: false });
 
   let announcementsQuery = supabase
     .from("announcements")
     .select(
       `
-      id, title, announced_date, description, is_new, team_id, is_published,
+      id, title, announced_date, description, is_new, team_id, display_order, is_published,
+      created_at, updated_at,
       teams:team_id ( name )
     `
     )
+    .order("display_order", { ascending: true })
     .order("announced_date", { ascending: false });
 
   if (!ctx.isCouncil) {
@@ -726,7 +730,7 @@ export async function loadWorkspaceActivitiesPageData(ctx: WorkspaceContext) {
     await Promise.all([teamsQuery, activitiesQuery, announcementsQuery]);
 
   const allowedTeams: Pick<TeamRecord, "id" | "name">[] = teamRows ?? [];
-  const activities: ActivityRecord[] = (actRows ?? []).map((row) => {
+  const activities: ActivityRecord[] = (actRows ?? []).map((row, idx) => {
     const asset = Array.isArray(row.media_assets)
       ? row.media_assets[0]
       : row.media_assets;
@@ -744,11 +748,15 @@ export async function loadWorkspaceActivitiesPageData(ctx: WorkspaceContext) {
       description: row.description,
       team_id: row.team_id,
       team_name: team?.name ?? null,
+      display_order:
+        typeof row.display_order === "number" ? row.display_order : idx + 1,
       is_published: row.is_published,
+      created_at: (row.created_at as string | null) ?? null,
+      updated_at: (row.updated_at as string | null) ?? null,
     };
   });
 
-  const announcements: AnnouncementRecord[] = (annRows ?? []).map((row) => {
+  const announcements: AnnouncementRecord[] = (annRows ?? []).map((row, idx) => {
     const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
     return {
       id: row.id,
@@ -758,7 +766,11 @@ export async function loadWorkspaceActivitiesPageData(ctx: WorkspaceContext) {
       is_new: row.is_new,
       team_id: row.team_id,
       team_name: team?.name ?? null,
+      display_order:
+        typeof row.display_order === "number" ? row.display_order : idx + 1,
       is_published: row.is_published,
+      created_at: (row.created_at as string | null) ?? null,
+      updated_at: (row.updated_at as string | null) ?? null,
     };
   });
 

@@ -140,7 +140,10 @@ export interface ActivityRecord {
   description: string;
   team_id: string | null;
   team_name: string | null;
+  display_order?: number;
   is_published: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface AnnouncementRecord {
@@ -151,7 +154,10 @@ export interface AnnouncementRecord {
   is_new: boolean;
   team_id: string | null;
   team_name: string | null;
+  display_order?: number;
   is_published: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface MediaAssetRecord {

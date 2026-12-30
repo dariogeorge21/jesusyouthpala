@@ -425,6 +425,7 @@ export const ActivityUpsertSchema = z.object({
   summary: z.string().trim().min(10).max(500),
   description: z.string().trim().min(10).max(5000),
   team_id: z.string().uuid().nullable().optional().or(z.literal("")),
+  display_order: z.coerce.number().int().min(1).max(9999).optional(),
   is_published: z.boolean().default(true),
 });
 
@@ -435,6 +436,7 @@ export const AnnouncementUpsertSchema = z.object({
   description: z.string().trim().min(5).max(1500),
   is_new: z.boolean().default(true),
   team_id: z.string().uuid().nullable().optional().or(z.literal("")),
+  display_order: z.coerce.number().int().min(1).max(9999).optional(),
   is_published: z.boolean().default(true),
 });
 

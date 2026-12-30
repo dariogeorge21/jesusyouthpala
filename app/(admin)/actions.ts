@@ -1362,15 +1362,40 @@ export async function upsertActivityAction(
     if (parsed.data.id) {
       const { error } = await admin
         .from("activities")
-        .update(payload)
+        .update(
+          parsed.data.display_order !== undefined
+            ? { ...payload, display_order: parsed.data.display_order }
+            : payload
+        )
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
+      if (parsed.data.display_order !== undefined) {
+        await rebalanceOrderInDb({
+          admin,
+          table: "activities",
+          targetId: parsed.data.id,
+          requestedOrder: parsed.data.display_order,
+          mode: "upsert",
+        });
+      }
     } else {
-      const { error } = await admin.from("activities").insert({
-        ...payload,
-        created_by: session.userId,
-      });
+      const { data: insertedAct, error } = await admin
+        .from("activities")
+        .insert({
+          ...payload,
+          display_order: parsed.data.display_order ?? 1,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
       if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "activities",
+        targetId: insertedAct.id,
+        requestedOrder: parsed.data.display_order ?? null,
+        mode: "upsert",
+      });
     }
 
     await writeAuditLog({
@@ -1409,6 +1434,90 @@ export async function deleteActivityAction(id: string): Promise<ActionResult> {
     }
 
     const { error } = await admin.from("activities").delete().eq("id", id);
+    if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "activities",
+      targetId: id,
+      mode: "delete",
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.activities]);
+    revalidatePath("/");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function reorderActivityAction(
+  id: string,
+  targetOrder: number
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    const safeOrder = Math.max(1, Math.floor(targetOrder));
+    const admin = createAdminSupabaseClient();
+
+    const { data: item } = await admin
+      .from("activities")
+      .select("id, team_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!item) return { ok: false, error: "Activity not found." };
+    if (
+      !isSuperAdmin(session) &&
+      !canAccessTeamModule(session, item.team_id, "activities_create")
+    ) {
+      return { ok: false, error: "Forbidden." };
+    }
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "activities",
+      targetId: id,
+      requestedOrder: safeOrder,
+      mode: "upsert",
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.activities]);
+    revalidatePath("/");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function toggleActivityPublishedAction(
+  id: string,
+  isPublished: boolean
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    const admin = createAdminSupabaseClient();
+
+    const { data: item } = await admin
+      .from("activities")
+      .select("id, team_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!item) return { ok: false, error: "Activity not found." };
+    if (
+      !isSuperAdmin(session) &&
+      !canAccessTeamModule(session, item.team_id, "activities_create")
+    ) {
+      return { ok: false, error: "Forbidden." };
+    }
+
+    const { error } = await admin
+      .from("activities")
+      .update({ is_published: isPublished })
+      .eq("id", id);
     if (error) return { ok: false, error: error.message };
 
     invalidateCmsTags([CMS_CACHE_TAGS.activities]);
@@ -1458,15 +1567,40 @@ export async function upsertAnnouncementAction(
     if (parsed.data.id) {
       const { error } = await admin
         .from("announcements")
-        .update(payload)
+        .update(
+          parsed.data.display_order !== undefined
+            ? { ...payload, display_order: parsed.data.display_order }
+            : payload
+        )
         .eq("id", parsed.data.id);
       if (error) return { ok: false, error: error.message };
+      if (parsed.data.display_order !== undefined) {
+        await rebalanceOrderInDb({
+          admin,
+          table: "announcements",
+          targetId: parsed.data.id,
+          requestedOrder: parsed.data.display_order,
+          mode: "upsert",
+        });
+      }
     } else {
-      const { error } = await admin.from("announcements").insert({
-        ...payload,
-        created_by: session.userId,
-      });
+      const { data: insertedAnn, error } = await admin
+        .from("announcements")
+        .insert({
+          ...payload,
+          display_order: parsed.data.display_order ?? 1,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
       if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "announcements",
+        targetId: insertedAnn.id,
+        requestedOrder: parsed.data.display_order ?? null,
+        mode: "upsert",
+      });
     }
 
     await writeAuditLog({
@@ -1507,6 +1641,90 @@ export async function deleteAnnouncementAction(
     }
 
     const { error } = await admin.from("announcements").delete().eq("id", id);
+    if (error) return { ok: false, error: error.message };
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "announcements",
+      targetId: id,
+      mode: "delete",
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.announcements]);
+    revalidatePath("/");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function reorderAnnouncementAction(
+  id: string,
+  targetOrder: number
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    const safeOrder = Math.max(1, Math.floor(targetOrder));
+    const admin = createAdminSupabaseClient();
+
+    const { data: item } = await admin
+      .from("announcements")
+      .select("id, team_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!item) return { ok: false, error: "Announcement not found." };
+    if (
+      !isSuperAdmin(session) &&
+      !canAccessTeamModule(session, item.team_id, "announcements_create")
+    ) {
+      return { ok: false, error: "Forbidden." };
+    }
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "announcements",
+      targetId: id,
+      requestedOrder: safeOrder,
+      mode: "upsert",
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.announcements]);
+    revalidatePath("/");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function toggleAnnouncementPublishedAction(
+  id: string,
+  isPublished: boolean
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    const admin = createAdminSupabaseClient();
+
+    const { data: item } = await admin
+      .from("announcements")
+      .select("id, team_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!item) return { ok: false, error: "Announcement not found." };
+    if (
+      !isSuperAdmin(session) &&
+      !canAccessTeamModule(session, item.team_id, "announcements_create")
+    ) {
+      return { ok: false, error: "Forbidden." };
+    }
+
+    const { error } = await admin
+      .from("announcements")
+      .update({ is_published: isPublished })
+      .eq("id", id);
     if (error) return { ok: false, error: error.message };
 
     invalidateCmsTags([CMS_CACHE_TAGS.announcements]);
