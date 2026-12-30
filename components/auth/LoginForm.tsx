@@ -2,23 +2,34 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Win10Spinner } from "@/components/admin/CmsLoadingIndicator";
 import {
   getWorkspaceBasePath,
-  isAdminWorkspacePath,
+  getWorkspaceContextFromPathname,
+  sanitizeAdminRedirectPath,
 } from "@/lib/auth/workspaces";
 import { MOTION_DURATIONS, MOTION_EASINGS, MOTION_SPRINGS } from "@/lib/motion/tokens";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Non-backtracking RFC-compatible basic email format check
+const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
+const MAX_EMAIL_LENGTH = 254;
+const MIN_PASSWORD_LENGTH = 6;
+const MAX_PASSWORD_LENGTH = 256;
+const MAX_ATTEMPTS_BEFORE_COOLDOWN = 5;
+const BASE_COOLDOWN_SECONDS = 30;
+const MAX_COOLDOWN_SECONDS = 300;
+const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { prefersReducedMotion } = useMotionPrefs();
-  const rawRedirect = searchParams.get("redirectTo") || "";
+  const safeRedirect = sanitizeAdminRedirectPath(
+    searchParams.get("redirectTo") || ""
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,30 +42,88 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState<number>(0);
+  const [cooldownRemaining, setCooldownRemaining] = useState(0);
 
-  const trimmedEmail = email.trim();
-  const isEmailValid = EMAIL_REGEX.test(trimmedEmail);
+  useEffect(() => {
+    if (lockoutUntil <= Date.now()) {
+      setCooldownRemaining(0);
+      return;
+    }
+
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((lockoutUntil - Date.now()) / 1000));
+      setCooldownRemaining(remaining);
+    };
+    update();
+    const timer = window.setInterval(update, 500);
+    return () => window.clearInterval(timer);
+  }, [lockoutUntil]);
+
+  const isLockedOut = cooldownRemaining > 0;
+  const trimmedEmail = email.trim().toLowerCase();
+  const isEmailValid =
+    trimmedEmail.length > 0 &&
+    trimmedEmail.length <= MAX_EMAIL_LENGTH &&
+    !CONTROL_CHAR_REGEX.test(trimmedEmail) &&
+    EMAIL_REGEX.test(trimmedEmail);
   const showEmailError =
     emailTouched && trimmedEmail.length > 0 && !isEmailValid;
   const showEmailValid = trimmedEmail.length > 0 && isEmailValid;
 
-  const isPasswordValid = password.length >= 6;
+  const isPasswordValid =
+    password.length >= MIN_PASSWORD_LENGTH &&
+    password.length <= MAX_PASSWORD_LENGTH;
   const showPasswordError =
     passwordTouched && password.length > 0 && !isPasswordValid;
-  const showPasswordValid = password.length >= 6;
+  const showPasswordValid = isPasswordValid;
+
+  const registerFailure = (message: string) => {
+    setShakeKey((k) => k + 1);
+    setErrorMsg(message);
+    setShowPassword(false);
+    setPassword("");
+    setFailedAttempts((prev) => {
+      const next = prev + 1;
+      if (next >= MAX_ATTEMPTS_BEFORE_COOLDOWN) {
+        const exponent = Math.min(next - MAX_ATTEMPTS_BEFORE_COOLDOWN, 4);
+        const seconds = Math.min(
+          MAX_COOLDOWN_SECONDS,
+          BASE_COOLDOWN_SECONDS * Math.pow(2, exponent)
+        );
+        setLockoutUntil(Date.now() + seconds * 1000);
+      }
+      return next;
+    });
+  };
 
   const attemptLogin = async () => {
+    if (loading) return;
+
+    if (Date.now() < lockoutUntil) {
+      setShakeKey((k) => k + 1);
+      setErrorMsg(
+        `Too many attempts. Please wait ${Math.max(
+          1,
+          Math.ceil((lockoutUntil - Date.now()) / 1000)
+        )}s before trying again.`
+      );
+      return;
+    }
+
     setErrorMsg(null);
     setEmailTouched(true);
     setPasswordTouched(true);
 
-    if (!isEmailValid || password.length === 0) {
+    if (!isEmailValid || !isPasswordValid) {
       setShakeKey((k) => k + 1);
       setErrorMsg("Please enter a valid email address and password.");
       return;
     }
 
     setLoading(true);
+    setShowPassword(false);
     try {
       const supabase = createBrowserSupabaseClient();
       const { data: authData, error } = await supabase.auth.signInWithPassword({
@@ -62,51 +131,73 @@ export function LoginForm() {
         password,
       });
 
-      if (error) {
-        setShakeKey((k) => k + 1);
-        setErrorMsg("Invalid email or password, or account not provisioned.");
+      if (error || !authData.user) {
+        // Generic message prevents account enumeration
+        registerFailure("Invalid email or password.");
         setLoading(false);
         return;
       }
 
-      let destination =
-        rawRedirect && isAdminWorkspacePath(rawRedirect) ? rawRedirect : "";
+      setFailedAttempts(0);
+      setLockoutUntil(0);
 
-      if (!destination && authData.user) {
-        const { data: profile } = await supabase
-          .from("admin_profiles")
-          .select("role, is_active")
-          .eq("user_id", authData.user.id)
-          .maybeSingle();
+      // Verify profile and team membership before routing to any destination
+      const { data: profile } = await supabase
+        .from("admin_profiles")
+        .select("role, is_active")
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
 
-        if (!profile?.is_active) {
-          destination = "/pending-access";
-        } else if (profile.role === "super_admin") {
-          destination = "/council";
+      let destination = "/pending-access";
+
+      if (profile?.is_active) {
+        if (profile.role === "super_admin") {
+          destination = safeRedirect || "/council";
         } else {
           const { data: memberships } = await supabase
             .from("admin_team_memberships")
             .select("teams:team_id ( slug )")
-            .eq("user_id", authData.user.id)
-            .limit(1);
+            .eq("user_id", authData.user.id);
 
-          const row = memberships?.[0];
-          const team = row
-            ? Array.isArray(row.teams)
-              ? row.teams[0]
-              : row.teams
-            : null;
-          destination = team?.slug
-            ? getWorkspaceBasePath(team.slug)
-            : "/pending-access";
+          const allowedSlugs = new Set<string>();
+          for (const row of memberships ?? []) {
+            const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
+            if (team?.slug) allowedSlugs.add(team.slug);
+          }
+
+          if (safeRedirect) {
+            const targetCtx = getWorkspaceContextFromPathname(
+              safeRedirect.split("?")[0]
+            );
+            if (
+              targetCtx &&
+              !targetCtx.isCouncil &&
+              allowedSlugs.has(targetCtx.teamSlug)
+            ) {
+              destination = safeRedirect;
+            }
+          }
+
+          if (destination === "/pending-access") {
+            const firstSlug = allowedSlugs.values().next().value;
+            if (firstSlug) {
+              destination = getWorkspaceBasePath(firstSlug);
+            }
+          }
         }
       }
 
-      router.push(destination || "/admin");
+      // Final defense-in-depth redirect check
+      const finalDestination =
+        destination === "/pending-access"
+          ? destination
+          : sanitizeAdminRedirectPath(destination) || "/pending-access";
+
+      setPassword("");
+      router.replace(finalDestination);
       router.refresh();
     } catch {
-      setShakeKey((k) => k + 1);
-      setErrorMsg("Unable to sign in right now. Please try again.");
+      registerFailure("Unable to sign in right now. Please try again.");
       setLoading(false);
     }
   };
@@ -118,6 +209,7 @@ export function LoginForm() {
 
   return (
     <motion.form
+      method="post"
       onSubmit={handleSubmit}
       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
@@ -133,6 +225,7 @@ export function LoginForm() {
           <motion.div
             key={`${errorMsg}-${shakeKey}`}
             role="alert"
+            aria-live="assertive"
             initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }}
             animate={
               prefersReducedMotion
@@ -144,14 +237,16 @@ export function LoginForm() {
             className="rounded-xl border border-red-800/35 bg-error-surface px-4 py-3 text-sm text-error-ink flex items-center justify-between gap-3"
           >
             <span>{errorMsg}</span>
-            <button
-              type="button"
-              onClick={() => void attemptLogin()}
-              disabled={loading}
-              className="cms-btn-press shrink-0 rounded-lg bg-error-ink text-white px-2.5 py-1 font-label text-[10px] uppercase cursor-pointer"
-            >
-              Retry
-            </button>
+            {!isLockedOut && failedAttempts < MAX_ATTEMPTS_BEFORE_COOLDOWN && (
+              <button
+                type="button"
+                onClick={() => void attemptLogin()}
+                disabled={loading || isLockedOut}
+                className="cms-btn-press shrink-0 rounded-lg bg-error-ink text-white px-2.5 py-1 font-label text-[10px] uppercase cursor-pointer disabled:opacity-50"
+              >
+                Retry
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -173,10 +268,15 @@ export function LoginForm() {
         <div className="relative">
           <input
             id="login-email"
+            name="email"
             type="email"
             required
-            disabled={loading}
+            disabled={loading || isLockedOut}
+            maxLength={MAX_EMAIL_LENGTH}
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onFocus={() => setFocusedField("email")}
@@ -228,7 +328,7 @@ export function LoginForm() {
           ) : (
             focusedField === "password" && (
               <span className="font-meta text-[11px] text-on-surface-muted">
-                Min 6 characters
+                Min {MIN_PASSWORD_LENGTH} characters
               </span>
             )
           )}
@@ -236,9 +336,12 @@ export function LoginForm() {
         <div className="relative">
           <input
             id="login-password"
+            name="password"
             type={showPassword ? "text" : "password"}
             required
-            disabled={loading}
+            disabled={loading || isLockedOut}
+            minLength={MIN_PASSWORD_LENGTH}
+            maxLength={MAX_PASSWORD_LENGTH}
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -264,8 +367,11 @@ export function LoginForm() {
           />
           <button
             type="button"
+            disabled={loading || isLockedOut}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="cms-btn-press absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 font-label text-[10px] uppercase text-on-surface-muted hover:text-on-surface cursor-pointer"
+            className="cms-btn-press absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 font-label text-[10px] uppercase text-on-surface-muted hover:text-on-surface cursor-pointer disabled:opacity-50"
           >
             {showPassword ? "Hide" : "Show"}
           </button>
@@ -279,7 +385,7 @@ export function LoginForm() {
               exit={prefersReducedMotion ? undefined : { opacity: 0 }}
               className="mt-1.5 font-meta text-xs text-error-ink"
             >
-              Password should be at least 6 characters.
+              Password should be at least {MIN_PASSWORD_LENGTH} characters.
             </motion.p>
           )}
         </AnimatePresence>
@@ -287,9 +393,9 @@ export function LoginForm() {
 
       <motion.button
         type="submit"
-        disabled={loading}
+        disabled={loading || isLockedOut}
         whileTap={
-          prefersReducedMotion || loading
+          prefersReducedMotion || loading || isLockedOut
             ? undefined
             : { scale: 0.97, y: 1, transition: MOTION_SPRINGS.tap }
         }
@@ -297,7 +403,9 @@ export function LoginForm() {
           loading ? "cms-btn-shimmer" : ""
         }`}
       >
-        {loading ? (
+        {isLockedOut ? (
+          <span>Wait {cooldownRemaining}s…</span>
+        ) : loading ? (
           <>
             <Win10Spinner
               size="sm"

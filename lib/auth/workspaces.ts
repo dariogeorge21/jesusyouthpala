@@ -141,9 +141,53 @@ export function resolveTeamSlugFromWorkspaceKey(workspaceKey: string): string {
 }
 
 export function isAdminWorkspacePath(pathname: string): boolean {
+  if (!pathname || typeof pathname !== "string") return false;
+  if (!pathname.startsWith("/") || pathname.startsWith("//")) return false;
+  if (pathname.includes("\\") || /[\u0000-\u001f\u007f]/.test(pathname)) {
+    return false;
+  }
+  const normalized = pathname.toLowerCase();
+  if (
+    normalized.includes("/../") ||
+    normalized.endsWith("/..") ||
+    normalized.includes("%2e") ||
+    normalized.includes("%5c")
+  ) {
+    return false;
+  }
   return ADMIN_WORKSPACE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
+}
+
+/**
+ * Strictly validates and normalizes a redirectTo query parameter so it can
+ * only ever resolve to an internal admin workspace path (prevents open
+ * redirects, protocol-relative URLs, CRLF/control chars, and path traversal).
+ */
+export function sanitizeAdminRedirectPath(raw: string): string {
+  if (!raw || typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512) return "";
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
+    return "";
+  }
+  // Reject any explicit URI scheme prefix (e.g., javascript:, data:, http:)
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return "";
+
+  try {
+    const parsed = new URL(trimmed, "https://internal.local");
+    if (parsed.origin !== "https://internal.local") return "";
+    if (!isAdminWorkspacePath(parsed.pathname)) return "";
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return "";
+  }
 }
 
 export interface ParsedWorkspacePath {
