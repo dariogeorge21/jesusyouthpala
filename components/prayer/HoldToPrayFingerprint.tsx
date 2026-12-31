@@ -12,8 +12,9 @@ const HAIL_MARY_FULL =
   "Hail Mary, full of grace, the Lord is with thee. Blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.";
 
 const HAIL_MARY_WORDS = HAIL_MARY_FULL.split(" ");
-const PRAYER_DURATION_MS = 7600;
+const PRAYER_DURATION_MS = 7755; // ~2% slower pace for comfortable reading
 const ERROR_RESET_MS = 1150;
+const COMPLETE_RESET_MS = 2500;
 
 type PrayPhase = "idle" | "holding" | "error" | "complete";
 
@@ -23,7 +24,7 @@ function FingerprintIcon({ className = "" }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.65"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -49,32 +50,21 @@ interface HoldToPrayFingerprintProps {
 }
 
 export function HoldToPrayFingerprint({
-  prayed,
   label = "HOLD TO PRAY",
   onComplete,
 }: HoldToPrayFingerprintProps) {
   const { prefersReducedMotion } = useMotionPrefs();
-  const [phase, setPhase] = useState<PrayPhase>(prayed ? "complete" : "idle");
-  const [progress, setProgress] = useState(prayed ? 1 : 0);
+  const [phase, setPhase] = useState<PrayPhase>("idle");
+  const [progress, setProgress] = useState(0);
   const [shakeKey, setShakeKey] = useState(0);
 
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const errorTimerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
   const holdingRef = useRef(false);
-  const completedRef = useRef(prayed);
-
-  useEffect(() => {
-    if (prayed && !completedRef.current) {
-      completedRef.current = true;
-      const raf = window.requestAnimationFrame(() => {
-        setPhase("complete");
-        setProgress(1);
-      });
-      return () => window.cancelAnimationFrame(raf);
-    }
-  }, [prayed]);
+  const completedRef = useRef(false);
 
   const stopRaf = useCallback(() => {
     if (rafRef.current !== null) {
@@ -90,16 +80,25 @@ export function HoldToPrayFingerprint({
     }
   }, []);
 
+  const clearResetTimer = useCallback(() => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
       stopRaf();
       clearErrorTimer();
+      clearResetTimer();
     };
-  }, [stopRaf, clearErrorTimer]);
+  }, [stopRaf, clearErrorTimer, clearResetTimer]);
 
   const beginHold = () => {
     if (completedRef.current || holdingRef.current) return;
     clearErrorTimer();
+    clearResetTimer();
     stopRaf();
     holdingRef.current = true;
     startTimeRef.current = performance.now();
@@ -118,6 +117,14 @@ export function HoldToPrayFingerprint({
         completedRef.current = true;
         setPhase("complete");
         onComplete(snapshotElementCenter(buttonRef.current));
+
+        // Reset smoothly after 2.5s so the user can pray again
+        resetTimerRef.current = window.setTimeout(() => {
+          completedRef.current = false;
+          setProgress(0);
+          setPhase("idle");
+          resetTimerRef.current = null;
+        }, COMPLETE_RESET_MS);
         return;
       }
 
@@ -186,20 +193,20 @@ export function HoldToPrayFingerprint({
                 ease: [0.22, 1, 0.36, 1],
               }}
               style={{ transformOrigin: "right center" }}
-              className="absolute right-[54px] z-20 overflow-hidden rounded-2xl border border-emerald-700/35 bg-white/95 shadow-[0_14px_34px_-12px_rgba(6,78,59,0.28)] backdrop-blur-md"
+              className="absolute right-[66px] z-20 overflow-hidden rounded-2xl border border-emerald-700/35 bg-white/95 shadow-[0_14px_34px_-12px_rgba(6,78,59,0.28)] backdrop-blur-md"
               aria-live="polite"
             >
-              <div className="w-[min(290px,68vw)] px-4 py-3 space-y-1.5 text-left">
+              <div className="w-[min(290px,66vw)] px-4 py-3 space-y-1.5 text-left">
                 <p className="font-display text-[13px] leading-[1.45] text-[#28241F]">
                   {HAIL_MARY_WORDS.map((word, idx) => {
                     const shown = idx < revealedWordCount;
                     return (
                       <span
                         key={`${word}-${idx}`}
-                        className={`transition-colors duration-200 ${
+                        className={`transition-all duration-300 ${
                           shown
-                            ? "text-emerald-950 font-medium"
-                            : "text-on-surface/22"
+                            ? "text-emerald-950 font-medium opacity-100"
+                            : "text-on-surface/20 opacity-75"
                         }`}
                       >
                         {word}
@@ -231,14 +238,14 @@ export function HoldToPrayFingerprint({
                   ? { opacity: 1 }
                   : { opacity: 0, width: 0, scale: 0.75 }
               }
-              animate={{ opacity: 1, width: 44, scale: 1 }}
+              animate={{ opacity: 1, width: 56, scale: 1 }}
               exit={{ opacity: 0, width: 0 }}
               transition={{
-                duration: prefersReducedMotion ? 0.08 : 0.34,
+                duration: prefersReducedMotion ? 0.08 : 0.36,
                 ease: [0.22, 1, 0.36, 1],
               }}
               style={{ transformOrigin: "left center" }}
-              className="flex h-11 items-center justify-center rounded-full bg-emerald-700 text-white shadow-[0_8px_20px_-8px_rgba(4,120,87,0.55)] overflow-hidden"
+              className="flex h-14 items-center justify-center rounded-full bg-emerald-700 text-white shadow-[0_10px_24px_-8px_rgba(4,120,87,0.55)] overflow-hidden"
               aria-label="Prayer completed"
             >
               <svg
@@ -248,7 +255,7 @@ export function HoldToPrayFingerprint({
                 strokeWidth="2.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="h-5 w-5 shrink-0"
+                className="h-6 w-6 shrink-0"
                 aria-hidden="true"
               >
                 <motion.path
@@ -312,15 +319,69 @@ export function HoldToPrayFingerprint({
                 : { type: "spring", stiffness: 420, damping: 26 }
             }
             style={{ touchAction: "none", userSelect: "none" }}
-            className={`relative z-30 flex h-11 w-11 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            className={`relative z-30 flex h-14 w-14 items-center justify-center rounded-full border transition-all duration-200 cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               isError
                 ? "border-red-600 bg-red-50 text-red-700 shadow-[0_0_0_4px_rgba(220,38,38,0.16)]"
                 : isHolding
-                  ? "border-emerald-700 bg-emerald-50 text-emerald-700 shadow-[0_0_0_5px_rgba(4,120,87,0.18),0_8px_18px_-8px_rgba(4,120,87,0.45)]"
-                  : "border-primary/40 bg-white text-primary/85 hover:border-primary/70 hover:text-primary shadow-xs"
+                  ? "border-emerald-700 bg-emerald-50 text-emerald-700 shadow-[0_0_0_6px_rgba(4,120,87,0.16),0_10px_22px_-8px_rgba(4,120,87,0.45)]"
+                  : "border-primary/40 bg-white text-primary/90 hover:border-primary/70 hover:text-primary hover:shadow-[0_4px_12px_-4px_rgba(112,75,53,0.2)] shadow-xs"
             }`}
           >
-            <FingerprintIcon className="h-5 w-5" />
+            {/* Subtle idle breathing ring inviting the user to hold */}
+            {!isHolding && !isError && !prefersReducedMotion && (
+              <motion.span
+                aria-hidden="true"
+                initial={{ scale: 0.96, opacity: 0.35 }}
+                animate={{ scale: [0.96, 1.12, 0.96], opacity: [0.3, 0, 0.3] }}
+                transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                className="pointer-events-none absolute inset-0 rounded-full border border-primary/25"
+              />
+            )}
+
+            {/* Smooth radial progress ring while holding */}
+            {isHolding && (
+              <svg
+                viewBox="0 0 60 60"
+                className="pointer-events-none absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)] -rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="27"
+                  fill="none"
+                  stroke="rgba(4, 120, 87, 0.16)"
+                  strokeWidth="2.2"
+                />
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="27"
+                  fill="none"
+                  stroke="#047857"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 27}
+                  strokeDashoffset={2 * Math.PI * 27 * (1 - progress)}
+                />
+              </svg>
+            )}
+
+            <motion.span
+              className="relative z-10 inline-flex"
+              animate={
+                isHolding && !prefersReducedMotion
+                  ? { scale: [1, 1.05, 1] }
+                  : { scale: 1 }
+              }
+              transition={
+                isHolding
+                  ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" }
+                  : { duration: 0.2 }
+              }
+            >
+              <FingerprintIcon className="h-7 w-7" />
+            </motion.span>
           </motion.button>
         )}
       </div>

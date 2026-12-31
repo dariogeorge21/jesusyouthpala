@@ -170,37 +170,32 @@ export function PrayerIntentionsPanel({
     id: string,
     origin?: ParticleOriginSnapshot | null
   ) => {
-    let shouldSend = false;
     setIntentions((prev) =>
-      prev.map((item) => {
-        if (item.id === id && !item.prayed) {
-          shouldSend = true;
-          return { ...item, prayed: true, count: item.count + 1 };
-        }
-        return item;
-      })
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, prayed: true, count: item.count + 1 }
+          : item
+      )
     );
 
-    if (shouldSend) {
-      try {
-        const res = await fetch("/api/prayer-corner/amen", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
-        });
-        if (!res.ok) {
-          throw new Error("Amen update failed");
-        }
-        emitCrudParticles("update", origin);
-      } catch {
-        setIntentions((prev) =>
-          prev.map((item) =>
-            item.id === id && item.prayed
-              ? { ...item, prayed: false, count: Math.max(0, item.count - 1) }
-              : item
-          )
-        );
+    try {
+      const res = await fetch("/api/prayer-corner/amen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        throw new Error("Amen update failed");
       }
+      emitCrudParticles("update", origin);
+    } catch {
+      setIntentions((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? { ...item, count: Math.max(0, item.count - 1) }
+            : item
+        )
+      );
     }
   };
 
