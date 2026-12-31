@@ -49,15 +49,15 @@ function getTodayMysteryLabel(): string {
 }
 
 export function HailMaryCounter({
-  initialDailyTotal = 0,
+  initialWeeklyTotal = 0,
   initialMonthlyTotal = 0,
   initialGlobalTotal = 0,
 }: {
-  initialDailyTotal?: number;
+  initialWeeklyTotal?: number;
   initialMonthlyTotal?: number;
   initialGlobalTotal?: number;
 }) {
-  const [dailyTotal, setDailyTotal] = useState(initialDailyTotal);
+  const [weeklyTotal, setWeeklyTotal] = useState(initialWeeklyTotal);
   const [monthlyTotal, setMonthlyTotal] = useState(initialMonthlyTotal);
   const [globalTotal, setGlobalTotal] = useState(initialGlobalTotal);
   const [globalPulse, setGlobalPulse] = useState(false);
@@ -125,10 +125,10 @@ export function HailMaryCounter({
     };
   }, [isComplete]);
 
-  // 5 decades = 50 Hail Marys per rosary; driven directly by DB daily count
+  // 5 decades = 50 Hail Marys per rosary; driven directly by DB weekly count
   // and resets cleanly to Decade 1 after every 50th Hail Mary.
   const rosaryProgress =
-    dailyTotal === 0 ? 0 : ((dailyTotal - 1) % 50) + 1;
+    weeklyTotal === 0 ? 0 : ((weeklyTotal - 1) % 50) + 1;
   const decadeIndex =
     rosaryProgress === 0 ? 1 : Math.floor((rosaryProgress - 1) / 10) + 1;
   const beadCount =
@@ -138,9 +138,9 @@ export function HailMaryCounter({
     if (completionPendingRef.current) return;
     completionPendingRef.current = true;
 
-    const nextDaily = dailyTotal + 1;
-    setDailyTotal(nextDaily);
-    if (nextDaily > 0 && nextDaily % 10 === 0) {
+    const nextWeekly = weeklyTotal + 1;
+    setWeeklyTotal(nextWeekly);
+    if (nextWeekly > 0 && nextWeekly % 10 === 0) {
       setHaloPulseKey((k) => k + 1);
     }
 
@@ -240,7 +240,7 @@ export function HailMaryCounter({
 
   const maxTravel = Math.max(0, trackWidth - knobSize);
   const knobX = sliderRatio * maxTravel;
-  const digits = String(dailyTotal).split("");
+  const digits = String(weeklyTotal).split("");
 
   return (
     <div ref={cardContainerRef} className="lg:col-span-6 relative">
@@ -267,7 +267,7 @@ export function HailMaryCounter({
         {/* Hanging 53-bead rosary framing the card with liquid fill & 3D tilt */}
         <RosaryThreeBackground
           pulseKey={rosaryPulseKey}
-          todayCount={dailyTotal}
+          todayCount={weeklyTotal}
         />
 
         <svg
@@ -328,7 +328,7 @@ export function HailMaryCounter({
           <div
             className="odometer-mask py-3 px-4 inline-flex items-center justify-center"
             aria-live="polite"
-            aria-label={`${dailyTotal} Hail Marys prayed today`}
+            aria-label={`${weeklyTotal} Hail Marys prayed this week`}
           >
             <motion.div
               animate={
@@ -369,7 +369,7 @@ export function HailMaryCounter({
             </motion.div>
           </div>
           <span className="mt-1 font-label text-label-sm uppercase font-semibold tracking-[0.16em] prayer-warm-text">
-            PRAYED TODAY
+            PRAYED THIS WEEK
           </span>
 
           <div className="mt-gutter-lg flex flex-wrap items-center justify-center gap-gutter-md">
@@ -895,11 +895,11 @@ export function HailMaryCounter({
             }`}
           >
             <span>
-              Today:{" "}
+              Week:{" "}
               <motion.span
-                key={`d-${dailyTotal}`}
+                key={`w-${weeklyTotal}`}
                 initial={
-                  prefersReducedMotion || dailyTotal === initialDailyTotal
+                  prefersReducedMotion || weeklyTotal === initialWeeklyTotal
                     ? false
                     : { y: 6, opacity: 0 }
                 }
@@ -912,7 +912,7 @@ export function HailMaryCounter({
                 }}
                 className="inline-block font-medium"
               >
-                {dailyTotal.toLocaleString("en-US")}
+                {weeklyTotal.toLocaleString("en-US")}
               </motion.span>
             </span>
             <span aria-hidden="true" className="opacity-45">

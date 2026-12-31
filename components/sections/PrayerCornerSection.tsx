@@ -74,7 +74,7 @@ export function PrayerCornerSection({
         <div className="mt-12 lg:mt-top-space grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-gutter-lg items-start">
           {rosaryEnabled ? (
             <HailMaryCounter
-              initialDailyTotal={settings?.rosary_daily_count}
+              initialWeeklyTotal={settings?.rosary_weekly_count}
               initialMonthlyTotal={settings?.rosary_monthly_count}
               initialGlobalTotal={settings?.rosary_global_count}
             />

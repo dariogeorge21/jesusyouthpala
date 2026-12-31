@@ -112,15 +112,20 @@ export async function getPublishedGatherings(): Promise<GatheringRecord[]> {
   });
 }
 
-function getCurrentIstDateKeys() {
-  const today = new Intl.DateTimeFormat("en-CA", {
+function getCurrentIstPeriodKeys() {
+  const todayIso = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-  const monthStart = `${today.slice(0, 7)}-01`;
-  return { today, monthStart };
+  const [y, m, d] = todayIso.split("-").map(Number);
+  const utcDate = new Date(Date.UTC(y, m - 1, d));
+  const daysSinceMonday = (utcDate.getUTCDay() + 6) % 7;
+  utcDate.setUTCDate(utcDate.getUTCDate() - daysSinceMonday);
+  const weekStart = utcDate.toISOString().slice(0, 10);
+  const monthStart = `${todayIso.slice(0, 7)}-01`;
+  return { weekStart, monthStart };
 }
 
 export async function getPrayerCornerPublicData(): Promise<{
@@ -135,7 +140,7 @@ export async function getPrayerCornerPublicData(): Promise<{
     settings: {
       rosary_counter_enabled: true,
       rosary_global_count: 0,
-      rosary_daily_count: 0,
+      rosary_weekly_count: 0,
       rosary_monthly_count: 0,
     },
     intentions: [],
@@ -143,11 +148,11 @@ export async function getPrayerCornerPublicData(): Promise<{
 
   if (!hasSupabasePublicEnv()) return fallback;
 
-  const { today, monthStart } = getCurrentIstDateKeys();
+  const { weekStart, monthStart } = getCurrentIstPeriodKeys();
   const supabase = createPublicSupabaseClient();
   const [
     { data: settingsRow },
-    { data: dailyRow },
+    { data: weeklyRow },
     { data: monthlyRow },
     { data: requestRows },
   ] = await Promise.all([
@@ -157,9 +162,9 @@ export async function getPrayerCornerPublicData(): Promise<{
       .eq("id", 1)
       .maybeSingle(),
     supabase
-      .from("rosary_daily_stats")
+      .from("rosary_weekly_stats")
       .select("hail_mary_count")
-      .eq("stat_date", today)
+      .eq("stat_week", weekStart)
       .maybeSingle(),
     supabase
       .from("rosary_monthly_stats")
@@ -182,7 +187,7 @@ export async function getPrayerCornerPublicData(): Promise<{
       ? {
           rosary_counter_enabled: settingsRow.rosary_counter_enabled,
           rosary_global_count: Number(settingsRow.rosary_global_count),
-          rosary_daily_count: Number(dailyRow?.hail_mary_count ?? 0),
+          rosary_weekly_count: Number(weeklyRow?.hail_mary_count ?? 0),
           rosary_monthly_count: Number(monthlyRow?.hail_mary_count ?? 0),
         }
       : fallback.settings,

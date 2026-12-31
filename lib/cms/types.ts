@@ -83,7 +83,7 @@ export interface GatheringRecord {
 export interface PrayerCornerSettingsRecord {
   rosary_counter_enabled: boolean;
   rosary_global_count: number;
-  rosary_daily_count?: number;
+  rosary_weekly_count?: number;
   rosary_monthly_count?: number;
 }
 

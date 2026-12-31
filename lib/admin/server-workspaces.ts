@@ -557,12 +557,16 @@ export async function loadWorkspacePrayerCornerPageData(ctx: WorkspaceContext) {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+  const [y, m, d] = todayIst.split("-").map(Number);
+  const utcDate = new Date(Date.UTC(y, m - 1, d));
+  utcDate.setUTCDate(utcDate.getUTCDate() - ((utcDate.getUTCDay() + 6) % 7));
+  const weekStartIst = utcDate.toISOString().slice(0, 10);
   const monthStartIst = `${todayIst.slice(0, 7)}-01`;
 
   const supabase = await createServerSupabaseClient();
   const [
     { data: settingsRow },
-    { data: dailyRow },
+    { data: weeklyRow },
     { data: monthlyRow },
     { data: requestRows },
   ] = await Promise.all([
@@ -572,9 +576,9 @@ export async function loadWorkspacePrayerCornerPageData(ctx: WorkspaceContext) {
       .eq("id", 1)
       .maybeSingle(),
     supabase
-      .from("rosary_daily_stats")
+      .from("rosary_weekly_stats")
       .select("hail_mary_count")
-      .eq("stat_date", todayIst)
+      .eq("stat_week", weekStartIst)
       .maybeSingle(),
     supabase
       .from("rosary_monthly_stats")
@@ -592,7 +596,7 @@ export async function loadWorkspacePrayerCornerPageData(ctx: WorkspaceContext) {
     settings: {
       rosary_counter_enabled: settingsRow?.rosary_counter_enabled ?? true,
       rosary_global_count: Number(settingsRow?.rosary_global_count ?? 0),
-      rosary_daily_count: Number(dailyRow?.hail_mary_count ?? 0),
+      rosary_weekly_count: Number(weeklyRow?.hail_mary_count ?? 0),
       rosary_monthly_count: Number(monthlyRow?.hail_mary_count ?? 0),
     },
     requests: requestRows ?? [],

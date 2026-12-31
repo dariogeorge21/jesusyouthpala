@@ -574,19 +574,19 @@ export function PrayerCornerManager({
             </div>
           </div>
 
-          {/* DB-backed Daily / Monthly / Total Rosary Stats */}
+          {/* DB-backed Weekly / Monthly / Total Rosary Stats */}
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-2xl border border-primary/15 bg-warm-off-white/75 px-4 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <span className="block font-label text-[10px] uppercase tracking-wider text-on-surface-muted">
-                  Prayed Today (IST)
+                  This Week (IST)
                 </span>
                 <span className="mt-1 block font-display text-2xl text-on-surface tabular-nums leading-none">
-                  {(initialSettings.rosary_daily_count ?? 0).toLocaleString("en-US")}
+                  {(initialSettings.rosary_weekly_count ?? 0).toLocaleString("en-US")}
                 </span>
               </div>
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-medium shrink-0">
-                1D
+                1W
               </span>
             </div>
 
