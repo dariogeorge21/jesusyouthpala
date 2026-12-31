@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { RevealStaggerItem } from "@/components/motion/Reveal";
+import { HoldToPrayFingerprint } from "@/components/prayer/HoldToPrayFingerprint";
 import {
   emitCrudParticles,
-  snapshotElementCenter,
   type ParticleOriginSnapshot,
 } from "@/components/ui/CrudParticles";
 import {
@@ -23,6 +23,9 @@ function formatShortDate(iso: string): string {
   if (Number.isNaN(d.getTime())) return "Recently";
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
+
+const DEFAULT_REASSURANCE =
+  "Our Intercession Team prays for every request. Shared intentions are moderated.";
 
 export function PrayerIntentionsPanel({
   initialIntentions,
@@ -44,18 +47,68 @@ export function PrayerIntentionsPanel({
   const [privacy, setPrivacy] = useState<"community" | "team">("community");
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
-  const [reassuranceMsg, setReassuranceMsg] = useState(
-    "Our Intercession Team prays for every request. Shared intentions are moderated."
-  );
+  const [submitSucceeded, setSubmitSucceeded] = useState(false);
+  const [isErasing, setIsErasing] = useState(false);
+  const [reassuranceMsg, setReassuranceMsg] = useState(DEFAULT_REASSURANCE);
+  const eraseDelayRef = useRef<number | null>(null);
+  const eraseIntervalRef = useRef<number | null>(null);
   const [intentions, setIntentions] =
     useState<PrayerIntention[]>(mappedInitial);
   const submitBtnRef = useRef<HTMLButtonElement | null>(null);
   const { prefersReducedMotion } = useMotionPrefs();
 
+  const clearTypewriteTimers = () => {
+    if (eraseDelayRef.current !== null) {
+      window.clearTimeout(eraseDelayRef.current);
+      eraseDelayRef.current = null;
+    }
+    if (eraseIntervalRef.current !== null) {
+      window.clearInterval(eraseIntervalRef.current);
+      eraseIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearTypewriteTimers();
+  }, []);
+
+  const showSuccessAndTypewriteAway = (fullMessage: string) => {
+    clearTypewriteTimers();
+    setSubmitFailed(false);
+    setSubmitSucceeded(true);
+    setIsErasing(false);
+    setReassuranceMsg(fullMessage);
+
+    eraseDelayRef.current = window.setTimeout(() => {
+      if (prefersReducedMotion) {
+        setSubmitSucceeded(false);
+        setReassuranceMsg(DEFAULT_REASSURANCE);
+        return;
+      }
+
+      setIsErasing(true);
+      let remaining = fullMessage.length;
+      eraseIntervalRef.current = window.setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearTypewriteTimers();
+          setIsErasing(false);
+          setSubmitSucceeded(false);
+          setReassuranceMsg(DEFAULT_REASSURANCE);
+          return;
+        }
+        setReassuranceMsg(fullMessage.slice(0, remaining));
+      }, 22);
+    }, 3600);
+  };
+
   const submitIntention = async () => {
     const trimmed = intentionText.trim();
     if (!trimmed || submitting) return;
 
+    clearTypewriteTimers();
+    setIsErasing(false);
+    setSubmitSucceeded(false);
     setSubmitting(true);
     setSubmitFailed(false);
     try {
@@ -90,11 +143,11 @@ export function PrayerIntentionsPanel({
           },
           ...prev.slice(0, 5),
         ]);
-        setReassuranceMsg(
+        showSuccessAndTypewriteAway(
           "Thank you. Your intention has been shared and held in prayer."
         );
       } else {
-        setReassuranceMsg(
+        showSuccessAndTypewriteAway(
           "Thank you. Your intention has been sent privately to our Intercession Team."
         );
       }
@@ -251,13 +304,31 @@ export function PrayerIntentionsPanel({
           </button>
 
           <div
-            className={`flex items-start justify-between gap-gutter-sm font-meta text-meta-sm text-pretty ${
-              submitFailed ? "text-error-ink font-medium" : "text-on-surface-muted"
+            role={submitSucceeded || submitFailed ? "status" : undefined}
+            aria-live="polite"
+            className={`flex items-start justify-between gap-gutter-sm font-meta text-meta-sm text-pretty transition-colors duration-300 ${
+              submitFailed
+                ? "text-error-ink font-medium"
+                : submitSucceeded
+                  ? "text-emerald-900 font-medium"
+                  : "text-on-surface-muted"
             }`}
           >
             <p className="flex items-start gap-gutter-sm">
-              <ShieldCheckIcon className="shrink-0 mt-0.5" />
-              <span>{reassuranceMsg}</span>
+              <ShieldCheckIcon
+                className={`shrink-0 mt-0.5 ${
+                  submitSucceeded ? "text-emerald-800" : ""
+                }`}
+              />
+              <span>
+                {reassuranceMsg}
+                {isErasing && (
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-[1em] w-[1.5px] translate-y-[2px] bg-emerald-800 animate-pulse"
+                  />
+                )}
+              </span>
             </p>
             {submitFailed && (
               <button
@@ -301,33 +372,32 @@ export function PrayerIntentionsPanel({
                 <p className="mt-gutter-xs font-body text-body-sm text-on-surface text-pretty">
                   {item.text}
                 </p>
-                <div className="mt-gutter-sm flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={(e) =>
-                      void togglePrayed(
-                        item.id,
-                        snapshotElementCenter(e.currentTarget)
-                      )
-                    }
-                    className="min-h-[44px] inline-flex items-center gap-gutter-xs font-label text-label-sm uppercase text-on-surface hover:text-on-secondary transition-colors cursor-pointer"
-                  >
+                <div className="mt-gutter-sm flex items-center justify-between gap-4">
+                  <div className="inline-flex items-center gap-gutter-xs font-meta text-meta-sm text-on-surface-muted tabular-nums">
                     <motion.span
-                      className="inline-flex"
+                      className="inline-flex text-primary"
                       animate={
                         item.prayed && !prefersReducedMotion
-                          ? { scale: [1, 1.15, 1] }
+                          ? { scale: [1, 1.18, 1] }
                           : { scale: 1 }
                       }
                       transition={{ duration: MOTION_DURATIONS.fast }}
                     >
                       <HandHeartIcon filled={item.prayed} />
                     </motion.span>
-                    <span>{item.prayed ? "PRAYED ✓" : "I PRAYED"}</span>
-                  </button>
-                  <span className="font-meta text-meta-sm text-on-surface-muted tabular-nums">
-                    {item.count} prayed
-                  </span>
+                    <span
+                      className={
+                        item.prayed ? "text-emerald-900 font-medium" : ""
+                      }
+                    >
+                      {item.count} prayed
+                    </span>
+                  </div>
+
+                  <HoldToPrayFingerprint
+                    prayed={item.prayed}
+                    onComplete={(origin) => void togglePrayed(item.id, origin)}
+                  />
                 </div>
               </article>
             </RevealStaggerItem>
