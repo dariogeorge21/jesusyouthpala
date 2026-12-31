@@ -371,7 +371,7 @@ export function AccessUserDrawer({
                   setFullName(e.target.value);
                   setErrors((p) => ({ ...p, fullName: "" }));
                 }}
-                placeholder="e.g. Sebin Jo Saji"
+                placeholder="e.g. James Mathew"
                 className={`w-full h-11 rounded-xl border bg-white px-3.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 ${
                   errors.fullName ? "border-red-700/70" : "border-primary/25"
                 }`}

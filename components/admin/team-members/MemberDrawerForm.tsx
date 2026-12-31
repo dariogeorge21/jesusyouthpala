@@ -369,7 +369,7 @@ export function MemberDrawerForm({
               maxLength={140}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Angelin Rony"
+              placeholder="e.g. Peter John"
               className="w-full h-10 rounded-lg border border-[#E9E0D7] bg-white px-3 text-sm text-[#28241F] placeholder:text-[#9A9086] focus:border-[#704B35] focus:outline-none focus:ring-2 focus:ring-[#704B35]/15"
             />
           </div>

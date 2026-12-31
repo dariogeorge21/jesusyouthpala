@@ -150,7 +150,7 @@ export function GroupDrawerForm({
             maxLength={160}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. St Thomas College"
+            placeholder="e.g. St Thomas Church"
             className="w-full h-10 rounded-lg border border-[#E9E0D7] bg-white px-3 text-sm text-[#28241F] placeholder:text-[#9A9086] focus:border-[#704B35] focus:outline-none focus:ring-2 focus:ring-[#704B35]/15"
           />
         </div>
@@ -170,7 +170,7 @@ export function GroupDrawerForm({
               maxLength={100}
               value={area}
               onChange={(e) => setArea(e.target.value)}
-              placeholder="e.g. Pala"
+              placeholder="e.g. St Alphonsa Church"
               className="w-full h-10 rounded-lg border border-[#E9E0D7] bg-white px-3 text-sm text-[#28241F] placeholder:text-[#9A9086] focus:border-[#704B35] focus:outline-none focus:ring-2 focus:ring-[#704B35]/15"
             />
           </div>

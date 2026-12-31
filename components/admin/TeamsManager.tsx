@@ -1033,7 +1033,7 @@ export function TeamsManager({ initialTeams }: { initialTeams: TeamRecord[] }) {
                         }));
                       }
                     }}
-                    placeholder="e.g. Neha Mathew"
+                    placeholder="e.g. Mathew James"
                     className={inputClass("coordinatorName")}
                   />
                   {touched.coordinatorName &&

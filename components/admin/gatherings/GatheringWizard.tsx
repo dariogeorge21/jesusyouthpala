@@ -855,7 +855,7 @@ export function GatheringWizard({
                 maxLength={160}
                 value={form.locationName}
                 onChange={(e) => updateField("locationName", e.target.value)}
-                placeholder="e.g. St. Thomas Cathedral Parish Hall, Pala"
+                placeholder="e.g. St Thomas Church"
                 aria-invalid={Boolean(errors.locationName)}
                 className={`w-full h-11 rounded-lg border bg-white px-3.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 ${
                   errors.locationName
@@ -1039,7 +1039,7 @@ export function GatheringWizard({
                         onChange={(e) =>
                           updateField("contactPersonName", e.target.value)
                         }
-                        placeholder="e.g. Arun Jose"
+                        placeholder="e.g. John Peter"
                         aria-invalid={Boolean(errors.contactPersonName)}
                         className={`w-full h-11 rounded-lg border bg-white px-3.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 ${
                           errors.contactPersonName
