@@ -15,7 +15,12 @@ import { emitCrudParticles } from "@/components/ui/CrudParticles";
 import { getWorkspaceContextFromPathname } from "@/lib/auth/workspaces";
 import { UPLOAD_VALIDATION_RULES } from "@/lib/cms/validation";
 import { ALLOWED_IMAGE_MIME_TYPES, formatBytes } from "@/lib/r2/config";
+import type { CropAspectPreset } from "@/lib/r2/image-editor";
 import { CmsCompletionBar, Win10Spinner } from "./CmsLoadingIndicator";
+import {
+  ImageCropCompressModal,
+  type ImageEditorConfirmPayload,
+} from "./ImageCropCompressModal";
 import type { QuotaResponse } from "./R2StorageBanner";
 
 export interface UploadedAssetResult {
@@ -168,6 +173,8 @@ export function R2ImageUploader({
   altText = "",
   label = "Upload Photo",
   deferred = false,
+  enableEditor,
+  defaultAspect,
   onUploaded,
   onClear,
 }: {
@@ -178,9 +185,18 @@ export function R2ImageUploader({
   label?: string;
   /** When true, holds the optimized image locally until `ref.current.commitUpload()` is called on form submit. */
   deferred?: boolean;
+  /** Opens the crop/resize/compress confirmation modal automatically before staging/uploading. Defaults to true everywhere except gallery and activities. */
+  enableEditor?: boolean;
+  /** Default aspect ratio preset in the crop modal. Defaults to "1:1" for teams. */
+  defaultAspect?: CropAspectPreset;
   onUploaded: (asset: UploadedAssetResult) => void;
   onClear?: () => void;
 }) {
+  const shouldUseEditor =
+    enableEditor ?? (module !== "gallery" && module !== "activities");
+  const resolvedDefaultAspect: CropAspectPreset =
+    defaultAspect ?? (module === "teams" ? "1:1" : "free");
+
   const pathname = usePathname();
   const parsedWorkspace = getWorkspaceContextFromPathname(pathname);
   const storageHref = `${parsedWorkspace?.basePath ?? "/council"}/media`;
@@ -195,6 +211,10 @@ export function R2ImageUploader({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastFileInfo, setLastFileInfo] = useState<string | null>(null);
   const [staged, setStaged] = useState<StagedUploadData | null>(null);
+  const [editorFile, setEditorFile] = useState<File | null>(null);
+  const [stagedOriginalFile, setStagedOriginalFile] = useState<File | null>(
+    null
+  );
 
   const loadQuota = useCallback(async () => {
     try {
@@ -369,6 +389,8 @@ export function R2ImageUploader({
       }
       return null;
     });
+    setStagedOriginalFile(null);
+    setEditorFile(null);
     setLastFileInfo(null);
     setErrorMsg(null);
   }, []);
@@ -400,6 +422,49 @@ export function R2ImageUploader({
     [clearStaged, staged, uploadOptimizedPayload]
   );
 
+  const handleEditorConfirm = async (payload: ImageEditorConfirmPayload) => {
+    const sourceFile = editorFile;
+    setEditorFile(null);
+    setErrorMsg(null);
+
+    if (quota && quota.usedBytes + payload.blob.size > quota.maxStorageBytes) {
+      setErrorMsg(
+        "Storage is full! Please delete older photos in Storage before uploading new ones."
+      );
+      return;
+    }
+
+    if (deferred) {
+      const previewUrl = URL.createObjectURL(payload.blob);
+      setStagedOriginalFile(sourceFile);
+      setStaged((prev) => {
+        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+        return {
+          fileName: payload.fileName,
+          blob: payload.blob,
+          mimeType: payload.mimeType,
+          sizeBytes: payload.blob.size,
+          width: payload.width,
+          height: payload.height,
+          previewUrl,
+        };
+      });
+      setLastFileInfo(
+        `Ready to upload on save: ${payload.fileName} (${formatBytes(payload.blob.size)})`
+      );
+      return;
+    }
+
+    await uploadOptimizedPayload({
+      fileName: payload.fileName,
+      blob: payload.blob,
+      mimeType: payload.mimeType,
+      sizeBytes: payload.blob.size,
+      width: payload.width,
+      height: payload.height,
+    });
+  };
+
   const processFile = async (file: File) => {
     setErrorMsg(null);
     setLastFileInfo(null);
@@ -410,9 +475,22 @@ export function R2ImageUploader({
       return;
     }
 
+    if (quota && !quota.canUpload) {
+      setErrorMsg(
+        "Storage is full! Please delete older photos in Storage before uploading new ones."
+      );
+      return;
+    }
+
+    // Open interactive crop / resize / compress modal for all non-gallery/activity modules
+    if (shouldUseEditor) {
+      setEditorFile(file);
+      return;
+    }
+
     if (
       quota &&
-      (!quota.canUpload || quota.usedBytes + file.size > quota.maxStorageBytes)
+      quota.usedBytes + file.size > quota.maxStorageBytes
     ) {
       setErrorMsg(
         "Storage is full! Please delete older photos in Storage before uploading new ones."
@@ -659,6 +737,17 @@ export function R2ImageUploader({
                   : label}
             </button>
 
+            {shouldUseEditor && staged && stagedOriginalFile && (
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => setEditorFile(stagedOriginalFile)}
+                className="cms-btn-press rounded-xl border border-primary/25 bg-soft-white px-3 py-2 font-label text-label-xs uppercase text-on-surface hover:bg-warm-sand cursor-pointer"
+              >
+                Edit / Crop
+              </button>
+            )}
+
             {activePreviewUrl && (staged || onClear) && (
               <button
                 type="button"
@@ -676,6 +765,17 @@ export function R2ImageUploader({
           </div>
         </div>
       </div>
+
+      {shouldUseEditor && (
+        <ImageCropCompressModal
+          open={Boolean(editorFile)}
+          file={editorFile}
+          maxBytes={maxSingle}
+          defaultAspect={resolvedDefaultAspect}
+          onCancel={() => setEditorFile(null)}
+          onConfirm={(payload) => void handleEditorConfirm(payload)}
+        />
+      )}
     </div>
   );
 }
