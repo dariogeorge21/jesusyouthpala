@@ -112,6 +112,17 @@ export async function getPublishedGatherings(): Promise<GatheringRecord[]> {
   });
 }
 
+function getCurrentIstDateKeys() {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const monthStart = `${today.slice(0, 7)}-01`;
+  return { today, monthStart };
+}
+
 export async function getPrayerCornerPublicData(): Promise<{
   settings: PrayerCornerSettingsRecord;
   intentions: PrayerRequestRecord[];
@@ -123,19 +134,37 @@ export async function getPrayerCornerPublicData(): Promise<{
   const fallback = {
     settings: {
       rosary_counter_enabled: true,
-      rosary_global_count: 12480,
+      rosary_global_count: 0,
+      rosary_daily_count: 0,
+      rosary_monthly_count: 0,
     },
     intentions: [],
   };
 
   if (!hasSupabasePublicEnv()) return fallback;
 
+  const { today, monthStart } = getCurrentIstDateKeys();
   const supabase = createPublicSupabaseClient();
-  const [{ data: settingsRow }, { data: requestRows }] = await Promise.all([
+  const [
+    { data: settingsRow },
+    { data: dailyRow },
+    { data: monthlyRow },
+    { data: requestRows },
+  ] = await Promise.all([
     supabase
       .from("prayer_corner_settings")
       .select("rosary_counter_enabled, rosary_global_count")
       .eq("id", 1)
+      .maybeSingle(),
+    supabase
+      .from("rosary_daily_stats")
+      .select("hail_mary_count")
+      .eq("stat_date", today)
+      .maybeSingle(),
+    supabase
+      .from("rosary_monthly_stats")
+      .select("hail_mary_count")
+      .eq("stat_month", monthStart)
       .maybeSingle(),
     supabase
       .from("prayer_requests")
@@ -153,6 +182,8 @@ export async function getPrayerCornerPublicData(): Promise<{
       ? {
           rosary_counter_enabled: settingsRow.rosary_counter_enabled,
           rosary_global_count: Number(settingsRow.rosary_global_count),
+          rosary_daily_count: Number(dailyRow?.hail_mary_count ?? 0),
+          rosary_monthly_count: Number(monthlyRow?.hail_mary_count ?? 0),
         }
       : fallback.settings,
     intentions:

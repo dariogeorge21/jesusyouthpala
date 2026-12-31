@@ -40,6 +40,8 @@ DROP TABLE IF EXISTS
   public.gallery_items,
   public.prayers,
   public.prayer_requests,
+  public.rosary_monthly_stats,
+  public.rosary_daily_stats,
   public.prayer_corner_settings,
   public.gatherings,
   public.admin_team_memberships,
@@ -682,6 +684,24 @@ INSERT INTO public.prayer_corner_settings (id, rosary_counter_enabled, rosary_gl
 VALUES (1, true, 12480)
 ON CONFLICT (id) DO NOTHING;
 
+-- Daily & Monthly Rosary Counters (IST / Asia/Kolkata calendar boundaries)
+CREATE TABLE IF NOT EXISTS public.rosary_daily_stats (
+  stat_date DATE PRIMARY KEY,
+  hail_mary_count BIGINT NOT NULL DEFAULT 0 CHECK (hail_mary_count >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
+);
+
+CREATE TABLE IF NOT EXISTS public.rosary_monthly_stats (
+  stat_month DATE PRIMARY KEY,
+  hail_mary_count BIGINT NOT NULL DEFAULT 0 CHECK (hail_mary_count >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
+);
+
+CREATE INDEX IF NOT EXISTS idx_rosary_daily_stats_date
+  ON public.rosary_daily_stats (stat_date DESC);
+CREATE INDEX IF NOT EXISTS idx_rosary_monthly_stats_month
+  ON public.rosary_monthly_stats (stat_month DESC);
+
 CREATE TABLE IF NOT EXISTS public.prayer_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   author_name TEXT NOT NULL DEFAULT 'Anonymous',
@@ -727,6 +747,8 @@ SET search_path = public
 AS $$
 DECLARE
   v_new_total BIGINT;
+  v_today DATE := (timezone('Asia/Kolkata', now()))::DATE;
+  v_month DATE := date_trunc('month', timezone('Asia/Kolkata', now()))::DATE;
 BEGIN
   IF p_delta IS NULL OR p_delta < 1 OR p_delta > 10 THEN
     RAISE EXCEPTION 'Invalid increment delta';
@@ -738,6 +760,22 @@ BEGIN
   WHERE id = 1
     AND rosary_counter_enabled = true
   RETURNING rosary_global_count INTO v_new_total;
+
+  IF v_new_total IS NOT NULL THEN
+    INSERT INTO public.rosary_daily_stats (stat_date, hail_mary_count, updated_at)
+    VALUES (v_today, p_delta, timezone('utc', now()))
+    ON CONFLICT (stat_date)
+    DO UPDATE SET
+      hail_mary_count = public.rosary_daily_stats.hail_mary_count + p_delta,
+      updated_at = timezone('utc', now());
+
+    INSERT INTO public.rosary_monthly_stats (stat_month, hail_mary_count, updated_at)
+    VALUES (v_month, p_delta, timezone('utc', now()))
+    ON CONFLICT (stat_month)
+    DO UPDATE SET
+      hail_mary_count = public.rosary_monthly_stats.hail_mary_count + p_delta,
+      updated_at = timezone('utc', now());
+  END IF;
 
   RETURN coalesce(v_new_total, 0);
 END;
@@ -889,6 +927,8 @@ ALTER TABLE public.admin_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_team_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gatherings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prayer_corner_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rosary_daily_stats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rosary_monthly_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prayer_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prayers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gallery_items ENABLE ROW LEVEL SECURITY;
@@ -915,6 +955,14 @@ CREATE POLICY "Public read published gatherings" ON public.gatherings
 
 DROP POLICY IF EXISTS "Public read prayer corner settings" ON public.prayer_corner_settings;
 CREATE POLICY "Public read prayer corner settings" ON public.prayer_corner_settings
+  FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public read rosary daily stats" ON public.rosary_daily_stats;
+CREATE POLICY "Public read rosary daily stats" ON public.rosary_daily_stats
+  FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public read rosary monthly stats" ON public.rosary_monthly_stats;
+CREATE POLICY "Public read rosary monthly stats" ON public.rosary_monthly_stats
   FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Public or permitted admins read prayer requests" ON public.prayer_requests;
@@ -1199,6 +1247,8 @@ GRANT SELECT ON
   public.team_members,
   public.gatherings,
   public.prayer_corner_settings,
+  public.rosary_daily_stats,
+  public.rosary_monthly_stats,
   public.prayers,
   public.gallery_items,
   public.activities,
