@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef } from "react";
 import { motion } from "motion/react";
+import { FollowTextWord } from "@/components/hero/FollowTextLetters";
 import { HeroHeader } from "@/components/hero/HeroHeader";
 import { useSmoothScroll } from "@/components/motion/SmoothScrollProvider";
 import {
@@ -162,17 +163,19 @@ export function HeroSection() {
             >
               <div className="grid grid-cols-12 items-baseline gap-2 md:gap-4">
                 <div className="col-span-6 flex justify-start min-w-0">
-                  <h1 className="font-display text-[11vw] sm:text-[11.5vw] md:text-[11.5vw] lg:text-[12.5vw] xl:text-[clamp(10rem,13vw,13.125rem)] leading-[0.84] tracking-[-0.03em] uppercase sculpted-letter select-none min-w-0">
-                    JESUS
-                  </h1>
+                  <FollowTextWord
+                    as="h1"
+                    word="JESUS"
+                    className="font-display text-[11vw] sm:text-[11.5vw] md:text-[11.5vw] lg:text-[12.5vw] xl:text-[clamp(10rem,13vw,13.125rem)] leading-[0.84] tracking-[-0.03em] uppercase sculpted-letter select-none min-w-0"
+                  />
                 </div>
                 <div className="col-span-6 flex justify-end min-w-0">
-                  <span
-                    aria-hidden="true"
+                  <FollowTextWord
+                    as="span"
+                    word="YOUTH"
+                    ariaHidden
                     className="font-display text-[11vw] sm:text-[11.5vw] md:text-[11.5vw] lg:text-[12.5vw] xl:text-[clamp(10rem,13vw,13.125rem)] leading-[0.84] tracking-[-0.03em] uppercase sculpted-letter select-none min-w-0"
-                  >
-                    YOUTH
-                  </span>
+                  />
                 </div>
               </div>
             </motion.div>
@@ -215,12 +218,12 @@ export function HeroSection() {
 
               {/* Center: PALA */}
               <div className="order-1 md:order-2 md:col-span-6 flex items-center justify-center min-w-0">
-                <span
-                  aria-hidden="true"
+                <FollowTextWord
+                  as="span"
+                  word="PALA"
+                  ariaHidden
                   className="font-display text-[26vw] sm:text-[27vw] md:text-[12vw] lg:text-[13vw] xl:text-[clamp(10.5rem,13.5vw,13.5rem)] leading-[0.82] tracking-[-0.03em] uppercase sculpted-letter select-none"
-                >
-                  PALA
-                </span>
+                />
               </div>
 
               {/* Right Flanking Copy */}
