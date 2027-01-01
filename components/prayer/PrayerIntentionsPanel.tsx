@@ -50,6 +50,10 @@ export function PrayerIntentionsPanel({
   const [submitSucceeded, setSubmitSucceeded] = useState(false);
   const [isErasing, setIsErasing] = useState(false);
   const [reassuranceMsg, setReassuranceMsg] = useState(DEFAULT_REASSURANCE);
+  const [inputHighlighted, setInputHighlighted] = useState(false);
+  const inputBoxRef = useRef<HTMLDivElement | null>(null);
+  const inputElRef = useRef<HTMLInputElement | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
   const eraseDelayRef = useRef<number | null>(null);
   const eraseIntervalRef = useRef<number | null>(null);
   const [intentions, setIntentions] =
@@ -69,8 +73,39 @@ export function PrayerIntentionsPanel({
   };
 
   useEffect(() => {
-    return () => clearTypewriteTimers();
-  }, []);
+    const onFocusPrayerInput = () => {
+      const targetBox = inputBoxRef.current ?? inputElRef.current;
+      targetBox?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+
+      setInputHighlighted(true);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = window.setTimeout(() => {
+        setInputHighlighted(false);
+        highlightTimerRef.current = null;
+      }, 1900);
+
+      window.setTimeout(
+        () => {
+          inputElRef.current?.focus({ preventScroll: true });
+        },
+        prefersReducedMotion ? 20 : 420
+      );
+    };
+
+    window.addEventListener("jy:focus-prayer-input", onFocusPrayerInput);
+    return () => {
+      window.removeEventListener("jy:focus-prayer-input", onFocusPrayerInput);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      clearTypewriteTimers();
+    };
+  }, [prefersReducedMotion]);
 
   const showSuccessAndTypewriteAway = (fullMessage: string) => {
     clearTypewriteTimers();
@@ -211,9 +246,27 @@ export function PrayerIntentionsPanel({
           onSubmit={handleIntentionSubmit}
           className="mt-gutter-lg flex flex-col gap-gutter-lg"
         >
-          <div className="flex items-center gap-gutter-sm border-b border-primary/30 focus-within:border-primary pb-gutter-sm transition-colors">
+          <div
+            ref={inputBoxRef}
+            className={`relative overflow-hidden flex items-center gap-gutter-sm border-b pb-gutter-sm transition-all duration-300 ${
+              inputHighlighted
+                ? "rounded-xl border border-emerald-700 bg-emerald-50/75 px-3 py-2.5 ring-2 ring-emerald-600/35 shadow-[0_8px_24px_-12px_rgba(4,120,87,0.45)]"
+                : "border-primary/30 focus-within:border-primary"
+            }`}
+          >
+            {inputHighlighted && !prefersReducedMotion && (
+              <motion.span
+                aria-hidden="true"
+                initial={{ x: "-110%" }}
+                animate={{ x: "130%" }}
+                transition={{ duration: 1.05, repeat: 1, ease: "easeInOut" }}
+                className="pointer-events-none absolute inset-y-0 w-1/2 bg-[linear-gradient(110deg,transparent_0%,rgba(16,185,129,0.24)_50%,transparent_100%)]"
+              />
+            )}
             <svg
-              className="shrink-0 text-on-surface-muted"
+              className={`relative z-10 shrink-0 transition-colors ${
+                inputHighlighted ? "text-emerald-800" : "text-on-surface-muted"
+              }`}
               width="16"
               height="16"
               viewBox="0 0 24 24"
@@ -232,6 +285,7 @@ export function PrayerIntentionsPanel({
               What would you like us to pray for?
             </label>
             <input
+              ref={inputElRef}
               id="intention-input"
               type="text"
               maxLength={400}
@@ -239,7 +293,7 @@ export function PrayerIntentionsPanel({
               onChange={(e) => setIntentionText(e.target.value)}
               placeholder="What would you like us to pray for?"
               aria-describedby="intention-counter"
-              className="w-full bg-transparent border-0 p-0 font-body text-[16px] text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none"
+              className="relative z-10 w-full bg-transparent border-0 p-0 font-body text-[16px] text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none"
             />
             {intentionText.trim().length >= 5 && (
               <span className="font-meta text-xs font-medium text-success-ink shrink-0">

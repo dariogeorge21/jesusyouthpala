@@ -200,6 +200,10 @@ export function ExploreMoreSection() {
           <Reveal direction="fade" delay={MOTION_STAGGER.default}>
             <a
               href="#prayer-corner"
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent("jy:focus-prayer-input"));
+              }}
               className="zebra-cell tint-lavender min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
