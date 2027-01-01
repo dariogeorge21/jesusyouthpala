@@ -13,6 +13,7 @@ import {
   adaptTeamsToItems,
 } from "@/lib/cms/adapters";
 import {
+  getContactSettings,
   getPrayerCornerPublicData,
   getPublishedActivities,
   getPublishedAnnouncements,
@@ -29,6 +30,7 @@ export default async function Home() {
     announcements,
     prayerCornerData,
     prayers,
+    contactSettings,
   ] = await Promise.all([
     getPublishedTeams(),
     getPublishedGatherings(),
@@ -36,6 +38,7 @@ export default async function Home() {
     getPublishedAnnouncements(),
     getPrayerCornerPublicData(),
     getPublishedPrayers(),
+    getContactSettings(),
   ]);
 
   const teamItems = adaptTeamsToItems(teams);
@@ -59,7 +62,7 @@ export default async function Home() {
           intentions={prayerCornerData.intentions}
           prayers={prayers}
         />
-        <ContactSection />
+        <ContactSection contactSettings={contactSettings} />
         <ExploreMoreSection />
         <FooterSection />
       </SkeletonHandoff>

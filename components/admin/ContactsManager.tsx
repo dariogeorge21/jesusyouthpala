@@ -18,9 +18,14 @@ import {
   snapshotElementCenter,
   type ParticleOriginSnapshot,
 } from "@/components/ui/CrudParticles";
-import type { ContactMessageRecord } from "@/lib/cms/types";
+import { ContactSettingsForm } from "@/components/admin/ContactSettingsForm";
+import type {
+  ContactMessageRecord,
+  ContactSettingsRecord,
+} from "@/lib/cms/types";
 
 type ContactFilter = "all" | "pending" | "contacted";
+type ContactsTab = "responses" | "directory";
 
 function formatIstDateTime(iso: string): string {
   try {
@@ -40,10 +45,13 @@ function formatIstDateTime(iso: string): string {
 
 export function ContactsManager({
   initialMessages,
+  initialSettings,
 }: {
   initialMessages: ContactMessageRecord[];
+  initialSettings: ContactSettingsRecord;
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<ContactsTab>("responses");
   const [filter, setFilter] = useState<ContactFilter>("all");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -181,6 +189,39 @@ export function ContactsManager({
           </div>
         </div>
 
+        {/* Section switcher: Responses vs Directory Details */}
+        <div className="mt-5 flex items-center gap-2 border-b border-primary/12 pb-4">
+          {(
+            [
+              { key: "responses", label: "Responses", count: optimisticMessages.length },
+              { key: "directory", label: "Directory Details" },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`rounded-full px-4 py-1.5 font-label text-[11px] uppercase tracking-wide transition cursor-pointer ${
+                  active
+                    ? "bg-primary text-soft-white shadow-sm"
+                    : "border border-primary/20 bg-soft-white text-on-surface-muted hover:text-on-surface hover:border-primary/40"
+                }`}
+              >
+                {tab.label}
+                {"count" in tab ? ` (${tab.count})` : ""}
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === "directory" ? (
+          <div className="mt-5">
+            <ContactSettingsForm initialSettings={initialSettings} />
+          </div>
+        ) : (
+          <>
         <div className="mt-4">
           <CmsFeedbackBanner
             feedback={feedback}
@@ -363,6 +404,8 @@ export function ContactsManager({
               ))}
             </AnimatePresence>
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

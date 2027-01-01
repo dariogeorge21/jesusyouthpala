@@ -19,8 +19,10 @@ import { rebalanceOrderInDb } from "@/lib/cms/server-ordering";
 import {
   ActivityUpsertSchema,
   AnnouncementUpsertSchema,
+  ContactSettingsSchema,
   GalleryUpsertSchema,
   GatheringUpsertSchema,
+  MaterialUpsertSchema,
   PrayerCornerSettingsSchema,
   PrayerUpsertSchema,
   slugify,
@@ -1059,6 +1061,7 @@ export async function upsertPrayerAction(input: unknown): Promise<ActionResult> 
 
     invalidateCmsTags([CMS_CACHE_TAGS.prayers]);
     revalidatePath("/");
+    revalidatePath("/prayers");
     revalidateWorkspaces();
     return { ok: true };
   } catch (err) {
@@ -1086,6 +1089,140 @@ export async function deletePrayerAction(id: string): Promise<ActionResult> {
 
     invalidateCmsTags([CMS_CACHE_TAGS.prayers]);
     revalidatePath("/");
+    revalidatePath("/prayers");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+// ============================================================================
+// 4B. MATERIALS CRUD (Council + Intercession Team Only)
+// ============================================================================
+export async function upsertMaterialAction(
+  input: unknown
+): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    if (!canAccessPrayerModules(session, "prayers")) {
+      return {
+        ok: false,
+        error:
+          "Only Council Super Admins and Intercession Team can manage Materials.",
+      };
+    }
+
+    const parsed = MaterialUpsertSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? "Invalid material payload.",
+      };
+    }
+
+    const admin = createAdminSupabaseClient();
+    const slug = parsed.data.slug?.trim() || slugify(parsed.data.title);
+    const format = parsed.data.content_format;
+    const payload = {
+      title: parsed.data.title,
+      slug,
+      display_order: parsed.data.display_order,
+      content_format: format,
+      content:
+        format === "markdown" || format === "plain_text"
+          ? parsed.data.content?.trim() || null
+          : null,
+      gdrive_url: parsed.data.gdrive_url?.trim() || null,
+      file_asset_id:
+        format === "file_upload" ? parsed.data.file_asset_id || null : null,
+      excerpt: parsed.data.excerpt,
+      is_published: parsed.data.is_published,
+    };
+
+    if (parsed.data.id) {
+      const { error } = await admin
+        .from("materials")
+        .update(payload)
+        .eq("id", parsed.data.id);
+      if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "materials",
+        targetId: parsed.data.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+      });
+    } else {
+      const { data: insertedMaterial, error } = await admin
+        .from("materials")
+        .insert({
+          ...payload,
+          created_by: session.userId,
+        })
+        .select("id")
+        .single();
+      if (error) return { ok: false, error: error.message };
+      await rebalanceOrderInDb({
+        admin,
+        table: "materials",
+        targetId: insertedMaterial.id,
+        requestedOrder: payload.display_order,
+        mode: "upsert",
+      });
+    }
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: parsed.data.id ? "material.updated" : "material.created",
+      entityType: "materials",
+      entityId: parsed.data.id ?? null,
+      metadata: { title: payload.title },
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.materials]);
+    revalidatePath("/");
+    revalidatePath("/materials");
+    revalidatePath("/prayers");
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deleteMaterialAction(id: string): Promise<ActionResult> {
+  try {
+    const session = await requireAdminApiSession();
+    if (!canAccessPrayerModules(session, "prayers")) {
+      return { ok: false, error: "Council or Intercession Team access required." };
+    }
+
+    const admin = createAdminSupabaseClient();
+    const { data: existing } = await admin
+      .from("materials")
+      .select("file_asset_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    const { error } = await admin.from("materials").delete().eq("id", id);
+    if (error) return { ok: false, error: error.message };
+
+    if (existing?.file_asset_id) {
+      await deleteR2AssetById(existing.file_asset_id);
+    }
+
+    await rebalanceOrderInDb({
+      admin,
+      table: "materials",
+      targetId: id,
+      mode: "delete",
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.materials]);
+    revalidatePath("/");
+    revalidatePath("/materials");
+    revalidatePath("/prayers");
     revalidateWorkspaces();
     return { ok: true };
   } catch (err) {
@@ -1843,6 +1980,67 @@ export async function deleteContactMessageAction(
       entityId: id,
     });
 
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function updateContactSettingsAction(
+  input: unknown
+): Promise<ActionResult> {
+  try {
+    const session = await requireSuperAdminApiSession();
+    const parsed = ContactSettingsSchema.safeParse(input);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return {
+        ok: false,
+        error: firstIssue?.message ?? "Please check the contact directory fields.",
+      };
+    }
+
+    const admin = createAdminSupabaseClient();
+    const v = parsed.data;
+
+    const { error } = await admin.from("contact_settings").upsert(
+      {
+        id: true,
+        general_email: v.general_email,
+        general_note: v.general_note,
+        director_label: v.director_label,
+        director_name: v.director_name,
+        director_subtitle: v.director_subtitle,
+        director_phone: v.director_phone,
+        director_email: v.director_email,
+        director_photo_asset_id: v.director_photo_asset_id ?? null,
+        coordinator_label: v.coordinator_label,
+        coordinator_name: v.coordinator_name,
+        coordinator_subtitle: v.coordinator_subtitle,
+        coordinator_phone: v.coordinator_phone,
+        coordinator_email: v.coordinator_email,
+        coordinator_photo_asset_id: v.coordinator_photo_asset_id ?? null,
+        instagram_url: v.instagram_url || null,
+        youtube_url: v.youtube_url || null,
+        facebook_url: v.facebook_url || null,
+        whatsapp_url: v.whatsapp_url || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+
+    if (error) return { ok: false, error: error.message };
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "contact_settings.updated",
+      entityType: "contact_settings",
+      entityId: "singleton",
+    });
+
+    invalidateCmsTags([CMS_CACHE_TAGS.contactSettings]);
+    revalidatePath("/");
     revalidateWorkspaces();
     return { ok: true };
   } catch (err) {

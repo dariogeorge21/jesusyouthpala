@@ -116,6 +116,7 @@ CREATE TYPE public.admin_role_enum AS ENUM ('super_admin', 'team_admin');
 CREATE TYPE public.gathering_type_enum AS ENUM ('recurring', 'dedicated');
 CREATE TYPE public.prayer_visibility_enum AS ENUM ('public', 'private');
 CREATE TYPE public.prayer_format_enum AS ENUM ('markdown', 'plain_text', 'gdrive_link');
+CREATE TYPE public.material_format_enum AS ENUM ('markdown', 'plain_text', 'gdrive_link', 'file_upload');
 CREATE TYPE public.gallery_media_enum AS ENUM ('photo', 'video');
 CREATE TYPE public.team_member_tier_enum AS ENUM (
   'leader',
@@ -817,6 +818,39 @@ BEFORE UPDATE ON public.prayers
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- ----------------------------------------------------------------------------
+-- 8B. MATERIALS (Markdown + Plain Text + Google Drive Link + Image/PDF Upload)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.materials (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug TEXT NOT NULL UNIQUE,
+  display_order INTEGER NOT NULL DEFAULT 1 CHECK (display_order > 0),
+  title TEXT NOT NULL,
+  content_format public.material_format_enum NOT NULL DEFAULT 'markdown',
+  content TEXT,
+  gdrive_url TEXT,
+  file_asset_id UUID REFERENCES public.media_assets(id) ON DELETE SET NULL,
+  excerpt TEXT NOT NULL DEFAULT '',
+  is_published BOOLEAN NOT NULL DEFAULT true,
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
+  CONSTRAINT chk_material_content_source CHECK (
+    (content_format IN ('markdown', 'plain_text') AND char_length(trim(coalesce(content, ''))) > 0)
+    OR
+    (content_format = 'gdrive_link' AND char_length(trim(coalesce(gdrive_url, ''))) > 0)
+    OR
+    (content_format = 'file_upload' AND file_asset_id IS NOT NULL)
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_materials_published_order ON public.materials (is_published, display_order);
+
+DROP TRIGGER IF EXISTS trg_materials_updated_at ON public.materials;
+CREATE TRIGGER trg_materials_updated_at
+BEFORE UPDATE ON public.materials
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- ----------------------------------------------------------------------------
 -- 9. GALLERY & VIDEO MANAGEMENT (Photo via R2 | Video via Instagram Link)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.gallery_items (
@@ -936,6 +970,7 @@ ALTER TABLE public.rosary_weekly_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.rosary_monthly_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prayer_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.prayers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.materials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gallery_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
@@ -986,6 +1021,10 @@ CREATE POLICY "Public submit prayer requests" ON public.prayer_requests
 
 DROP POLICY IF EXISTS "Public read published prayers" ON public.prayers;
 CREATE POLICY "Public read published prayers" ON public.prayers
+  FOR SELECT USING (is_published = true OR public.can_manage_prayer_modules('prayers'));
+
+DROP POLICY IF EXISTS "Public read published materials" ON public.materials;
+CREATE POLICY "Public read published materials" ON public.materials
   FOR SELECT USING (is_published = true OR public.can_manage_prayer_modules('prayers'));
 
 DROP POLICY IF EXISTS "Public read published gallery" ON public.gallery_items;
@@ -1110,6 +1149,12 @@ CREATE POLICY "Council and Intercession delete prayer requests" ON public.prayer
 
 DROP POLICY IF EXISTS "Council and Intercession manage prayers" ON public.prayers;
 CREATE POLICY "Council and Intercession manage prayers" ON public.prayers
+  FOR ALL
+  USING (public.can_manage_prayer_modules('prayers'))
+  WITH CHECK (public.can_manage_prayer_modules('prayers'));
+
+DROP POLICY IF EXISTS "Council and Intercession manage materials" ON public.materials;
+CREATE POLICY "Council and Intercession manage materials" ON public.materials
   FOR ALL
   USING (public.can_manage_prayer_modules('prayers'))
   WITH CHECK (public.can_manage_prayer_modules('prayers'));
@@ -1263,6 +1308,48 @@ CREATE INDEX IF NOT EXISTS idx_contact_messages_created
 CREATE INDEX IF NOT EXISTS idx_contact_messages_contacted
   ON public.contact_messages (contacted, created_at DESC);
 
+-- ----------------------------------------------------------------------------
+-- 12C. CONTACT DIRECTORY SETTINGS (Singleton; Public read, Super Admin manage)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.contact_settings (
+  id BOOLEAN PRIMARY KEY DEFAULT true CHECK (id = true),
+  general_email TEXT NOT NULL DEFAULT 'contact@jesusyouthpala.org' CHECK (char_length(trim(general_email)) BETWEEN 3 AND 180),
+  general_note TEXT NOT NULL DEFAULT 'Best for general questions · We usually reply within 2 days' CHECK (char_length(trim(general_note)) BETWEEN 0 AND 200),
+  director_label TEXT NOT NULL DEFAULT 'DIRECTOR' CHECK (char_length(trim(director_label)) BETWEEN 2 AND 60),
+  director_name TEXT NOT NULL DEFAULT 'Rev. Fr. Full Name' CHECK (char_length(trim(director_name)) BETWEEN 2 AND 120),
+  director_subtitle TEXT NOT NULL DEFAULT 'Spiritual guidance & pastoral matters' CHECK (char_length(trim(director_subtitle)) BETWEEN 0 AND 160),
+  director_phone TEXT NOT NULL DEFAULT '+91 98XXX XXXXX' CHECK (char_length(trim(director_phone)) BETWEEN 7 AND 24),
+  director_email TEXT NOT NULL DEFAULT 'director@jesusyouthpala.org' CHECK (char_length(trim(director_email)) BETWEEN 3 AND 180),
+  director_photo_asset_id UUID REFERENCES public.media_assets(id) ON DELETE SET NULL,
+  coordinator_label TEXT NOT NULL DEFAULT 'ZONAL COORDINATOR' CHECK (char_length(trim(coordinator_label)) BETWEEN 2 AND 60),
+  coordinator_name TEXT NOT NULL DEFAULT 'Full Name' CHECK (char_length(trim(coordinator_name)) BETWEEN 2 AND 120),
+  coordinator_subtitle TEXT NOT NULL DEFAULT 'Programmes, events & joining a team' CHECK (char_length(trim(coordinator_subtitle)) BETWEEN 0 AND 160),
+  coordinator_phone TEXT NOT NULL DEFAULT '+91 98XXX XXXXX' CHECK (char_length(trim(coordinator_phone)) BETWEEN 7 AND 24),
+  coordinator_email TEXT NOT NULL DEFAULT 'coordinator@jesusyouthpala.org' CHECK (char_length(trim(coordinator_email)) BETWEEN 3 AND 180),
+  coordinator_photo_asset_id UUID REFERENCES public.media_assets(id) ON DELETE SET NULL,
+  instagram_url TEXT DEFAULT 'https://instagram.com/jesusyouthpala' CHECK (instagram_url IS NULL OR char_length(trim(instagram_url)) <= 300),
+  youtube_url TEXT DEFAULT 'https://youtube.com/@jesusyouthpala' CHECK (youtube_url IS NULL OR char_length(trim(youtube_url)) <= 300),
+  facebook_url TEXT DEFAULT 'https://facebook.com/jesusyouthpala' CHECK (facebook_url IS NULL OR char_length(trim(facebook_url)) <= 300),
+  whatsapp_url TEXT DEFAULT 'https://chat.whatsapp.com/jesusyouthpala' CHECK (whatsapp_url IS NULL OR char_length(trim(whatsapp_url)) <= 300),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
+);
+
+INSERT INTO public.contact_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.contact_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read contact settings" ON public.contact_settings;
+CREATE POLICY "Public read contact settings" ON public.contact_settings
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Super admins manage contact settings" ON public.contact_settings;
+CREATE POLICY "Super admins manage contact settings" ON public.contact_settings
+  FOR ALL
+  USING (public.is_super_admin())
+  WITH CHECK (public.is_super_admin());
+
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public submit contact messages" ON public.contact_messages;
@@ -1302,6 +1389,7 @@ GRANT SELECT ON
   public.rosary_weekly_stats,
   public.rosary_monthly_stats,
   public.prayers,
+  public.materials,
   public.gallery_items,
   public.activities,
   public.announcements,
@@ -1363,7 +1451,7 @@ DECLARE
   v_pos INTEGER;
   v_final_ids UUID[];
 BEGIN
-  IF p_table NOT IN ('teams', 'team_groups', 'team_members', 'prayers', 'gallery_items', 'activities', 'announcements') THEN
+  IF p_table NOT IN ('teams', 'team_groups', 'team_members', 'prayers', 'materials', 'gallery_items', 'activities', 'announcements') THEN
     RAISE EXCEPTION 'Unsupported ordering table: %', p_table;
   END IF;
 
@@ -1374,6 +1462,7 @@ BEGIN
   v_lock_key := CASE p_table
     WHEN 'teams' THEN 'teams:global'
     WHEN 'prayers' THEN 'prayers:global'
+    WHEN 'materials' THEN 'materials:global'
     WHEN 'gallery_items' THEN 'gallery_items:global'
     WHEN 'activities' THEN 'activities:global'
     WHEN 'announcements' THEN 'announcements:global'
@@ -1389,6 +1478,9 @@ BEGIN
   ELSIF p_table = 'prayers' THEN
     SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
     INTO v_ids FROM public.prayers WHERE id <> p_target_id;
+  ELSIF p_table = 'materials' THEN
+    SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
+    INTO v_ids FROM public.materials WHERE id <> p_target_id;
   ELSIF p_table = 'gallery_items' THEN
     SELECT COALESCE(array_agg(id ORDER BY display_order ASC, created_at ASC, id ASC), ARRAY[]::UUID[])
     INTO v_ids FROM public.gallery_items WHERE id <> p_target_id;
@@ -1435,6 +1527,11 @@ BEGIN
       WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
     ELSIF p_table = 'prayers' THEN
       UPDATE public.prayers t
+      SET display_order = u.pos::integer
+      FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
+      WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;
+    ELSIF p_table = 'materials' THEN
+      UPDATE public.materials t
       SET display_order = u.pos::integer
       FROM unnest(v_final_ids) WITH ORDINALITY AS u(id, pos)
       WHERE t.id = u.id AND t.display_order IS DISTINCT FROM u.pos::integer;

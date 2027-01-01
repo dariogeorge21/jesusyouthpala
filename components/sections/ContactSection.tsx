@@ -5,9 +5,14 @@ import { ContactFormPanel } from "@/components/contact/ContactFormPanel";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
+import type { ContactSettingsRecord } from "@/lib/cms/types";
 import { MOTION_STAGGER } from "@/lib/motion/tokens";
 
-export function ContactSection() {
+export function ContactSection({
+  contactSettings,
+}: {
+  contactSettings?: ContactSettingsRecord;
+}) {
   return (
     <section id="contact" className="w-full editorial-bg overflow-x-clip">
       <div className="w-full px-5 md:px-12 lg:px-16 xl:px-20 py-[var(--spacing-section-py)]">
@@ -41,7 +46,7 @@ export function ContactSection() {
 
         {/* TWO-COLUMN BODY */}
         <div className="mt-12 lg:mt-top-space grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-gutter-lg items-start">
-          <ContactDirectory />
+          <ContactDirectory settings={contactSettings} />
           <ContactFormPanel />
         </div>
       </div>

@@ -5,9 +5,11 @@ export const CMS_CACHE_TAGS = {
   gatherings: "cms-gatherings",
   prayerCorner: "cms-prayer-corner",
   prayers: "cms-prayers",
+  materials: "cms-materials",
   gallery: "cms-gallery",
   activities: "cms-activities",
   announcements: "cms-announcements",
+  contactSettings: "cms-contact-settings",
 } as const;
 
 export type CmsCacheTag = (typeof CMS_CACHE_TAGS)[keyof typeof CMS_CACHE_TAGS];

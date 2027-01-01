@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { OFFICIAL_MINISTRY_KEYS } from "@/lib/cms/ministries";
-import { ALLOWED_IMAGE_MIME_TYPES } from "@/lib/r2/config";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  ALLOWED_MATERIAL_MIME_TYPES,
+} from "@/lib/r2/config";
 
 export function slugify(input: string): string {
   return input
@@ -67,8 +70,9 @@ export const PresignMediaSchema = z.object({
       UPLOAD_VALIDATION_RULES.fileNameRegex,
       "File name may only contain letters, numbers, spaces, dots, underscores, hyphens, and parentheses."
     ),
-  mimeType: z.enum(ALLOWED_IMAGE_MIME_TYPES, {
-    message: "Unsupported file type. Upload a JPG, PNG, WebP, or AVIF photo.",
+  mimeType: z.enum(ALLOWED_MATERIAL_MIME_TYPES, {
+    message:
+      "Unsupported file type. Upload a JPG, PNG, WebP, AVIF image, or PDF.",
   }),
   sizeBytes: z
     .number()
@@ -76,9 +80,20 @@ export const PresignMediaSchema = z.object({
     .positive("File cannot be empty.")
     .max(
       UPLOAD_VALIDATION_RULES.maxUploadBytes,
-      "Image exceeds the 5 MB upload limit."
+      "File exceeds the 5 MB upload limit."
     ),
-  module: z.enum(["teams", "activities", "gallery", "general"]),
+  module: z.enum(["teams", "activities", "gallery", "materials", "general"]),
+}).superRefine((val, ctx) => {
+  if (
+    val.module !== "materials" &&
+    !(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(val.mimeType)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["mimeType"],
+      message: "Unsupported file type. Upload a JPG, PNG, WebP, or AVIF photo.",
+    });
+  }
 });
 
 export const ConfirmMediaSchema = z.object({
@@ -93,8 +108,8 @@ export const ConfirmMediaSchema = z.object({
       UPLOAD_VALIDATION_RULES.fileNameRegex,
       "Invalid file name characters."
     ),
-  mimeType: z.enum(ALLOWED_IMAGE_MIME_TYPES, {
-    message: "Unsupported image format.",
+  mimeType: z.enum(ALLOWED_MATERIAL_MIME_TYPES, {
+    message: "Unsupported file format.",
   }),
   sizeBytes: z
     .number()
@@ -102,7 +117,7 @@ export const ConfirmMediaSchema = z.object({
     .positive()
     .max(
       UPLOAD_VALIDATION_RULES.maxUploadBytes,
-      "Image exceeds the 5 MB upload limit."
+      "File exceeds the 5 MB upload limit."
     ),
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),
@@ -378,6 +393,54 @@ export const PrayerUpsertSchema = z
     }
   });
 
+export const MaterialUpsertSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    title: z.string().trim().min(2).max(140),
+    slug: z.string().trim().min(2).max(120).optional(),
+    display_order: z.coerce.number().int().min(1).max(999),
+    content_format: z.enum([
+      "markdown",
+      "plain_text",
+      "gdrive_link",
+      "file_upload",
+    ]),
+    content: z.string().trim().max(20000).nullable().optional(),
+    gdrive_url: optionalUrlSchema.nullable().optional(),
+    file_asset_id: z.string().uuid().nullable().optional(),
+    excerpt: z.string().trim().max(280).default(""),
+    is_published: z.boolean().default(true),
+  })
+  .superRefine((val, ctx) => {
+    if (
+      (val.content_format === "markdown" ||
+        val.content_format === "plain_text") &&
+      !val.content?.trim()
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["content"],
+        message:
+          "Material content is required for Markdown or Normal text format.",
+      });
+    }
+    if (val.content_format === "gdrive_link" && !val.gdrive_url?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gdrive_url"],
+        message:
+          "Google Drive link is required when Google Drive format is chosen.",
+      });
+    }
+    if (val.content_format === "file_upload" && !val.file_asset_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["file_asset_id"],
+        message: "Please upload an image or PDF file.",
+      });
+    }
+  });
+
 export const GalleryUpsertSchema = z
   .object({
     id: z.string().uuid().optional(),
@@ -548,4 +611,72 @@ export const ContactMessageSchema = z.object({
     .trim()
     .min(10, "Please write at least 10 characters in your message.")
     .max(500, "Message must be 500 characters or fewer."),
+});
+
+const contactDirectoryPhoneSchema = z
+  .string()
+  .trim()
+  .min(7, "Phone number must be at least 7 characters.")
+  .max(24, "Phone number must be 24 characters or fewer.")
+  .regex(
+    /^[+\d][\d\s\-()Xx]+$/,
+    "Enter a valid phone number (digits, +, spaces, dashes, or parentheses)."
+  );
+
+export const ContactSettingsSchema = z.object({
+  general_email: z
+    .string()
+    .trim()
+    .email("Enter a valid general enquiries email address.")
+    .max(180, "Email must be 180 characters or fewer."),
+  general_note: z
+    .string()
+    .trim()
+    .max(200, "Note must be 200 characters or fewer."),
+  director_label: z
+    .string()
+    .trim()
+    .min(2, "Director label must be at least 2 characters.")
+    .max(60, "Director label must be 60 characters or fewer."),
+  director_name: z
+    .string()
+    .trim()
+    .min(2, "Director name must be at least 2 characters.")
+    .max(120, "Director name must be 120 characters or fewer."),
+  director_subtitle: z
+    .string()
+    .trim()
+    .max(160, "Subtitle must be 160 characters or fewer."),
+  director_phone: contactDirectoryPhoneSchema,
+  director_email: z
+    .string()
+    .trim()
+    .email("Enter a valid director email address.")
+    .max(180, "Email must be 180 characters or fewer."),
+  director_photo_asset_id: z.string().uuid().nullable().optional(),
+  coordinator_label: z
+    .string()
+    .trim()
+    .min(2, "Coordinator label must be at least 2 characters.")
+    .max(60, "Coordinator label must be 60 characters or fewer."),
+  coordinator_name: z
+    .string()
+    .trim()
+    .min(2, "Coordinator name must be at least 2 characters.")
+    .max(120, "Coordinator name must be 120 characters or fewer."),
+  coordinator_subtitle: z
+    .string()
+    .trim()
+    .max(160, "Subtitle must be 160 characters or fewer."),
+  coordinator_phone: contactDirectoryPhoneSchema,
+  coordinator_email: z
+    .string()
+    .trim()
+    .email("Enter a valid coordinator email address.")
+    .max(180, "Email must be 180 characters or fewer."),
+  coordinator_photo_asset_id: z.string().uuid().nullable().optional(),
+  instagram_url: optionalUrlSchema,
+  youtube_url: optionalUrlSchema,
+  facebook_url: optionalUrlSchema,
+  whatsapp_url: optionalUrlSchema,
 });

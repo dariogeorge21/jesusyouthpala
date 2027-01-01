@@ -7,10 +7,12 @@ import { CMS_CACHE_TAGS } from "./cache";
 import type {
   ActivityRecord,
   AnnouncementRecord,
+  ContactSettingsRecord,
   GalleryItemRecord,
   GatheringRecord,
   PrayerCornerSettingsRecord,
   PrayerRecord,
+  MaterialRecord,
   PrayerRequestRecord,
   TeamRecord,
 } from "./types";
@@ -216,6 +218,49 @@ export async function getPublishedPrayers(): Promise<PrayerRecord[]> {
 
   if (error || !data || data.length === 0) return [];
   return data;
+}
+
+export async function getPublishedMaterials(): Promise<MaterialRecord[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CMS_CACHE_TAGS.materials);
+
+  if (!hasSupabasePublicEnv()) return [];
+
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase
+    .from("materials")
+    .select(
+      `
+      id, slug, display_order, title, content_format, content, gdrive_url, file_asset_id, excerpt, is_published,
+      media_assets:file_asset_id ( public_url, mime_type, original_filename )
+    `
+    )
+    .eq("is_published", true)
+    .order("display_order", { ascending: true });
+
+  if (error || !data || data.length === 0) return [];
+
+  return data.map((row) => {
+    const asset = Array.isArray(row.media_assets)
+      ? row.media_assets[0]
+      : row.media_assets;
+    return {
+      id: row.id,
+      slug: row.slug,
+      display_order: row.display_order,
+      title: row.title,
+      content_format: row.content_format,
+      content: row.content,
+      gdrive_url: row.gdrive_url,
+      file_asset_id: row.file_asset_id ?? null,
+      file_url: asset?.public_url ?? null,
+      file_mime_type: asset?.mime_type ?? null,
+      file_name: asset?.original_filename ?? null,
+      excerpt: row.excerpt ?? "",
+      is_published: row.is_published,
+    };
+  });
 }
 
 export async function getPublishedGallery(): Promise<GalleryItemRecord[]> {
@@ -506,5 +551,91 @@ export async function getTeamPageWithGroupsAndMembers(
     defaultUnitIdx: units[0]?.idx ?? fallback.defaultUnitIdx,
     coreMembers: coreMembers.length > 0 ? coreMembers : fallback.coreMembers,
     memberFilterOptions,
+  };
+}
+
+export const DEFAULT_CONTACT_SETTINGS: ContactSettingsRecord = {
+  general_email: "contact@jesusyouthpala.org",
+  general_note: "Best for general questions · We usually reply within 2 days",
+  director_label: "DIRECTOR",
+  director_name: "Rev. Fr. Full Name",
+  director_subtitle: "Spiritual guidance & pastoral matters",
+  director_phone: "+91 98XXX XXXXX",
+  director_email: "director@jesusyouthpala.org",
+  director_photo_asset_id: null,
+  director_photo_url: null,
+  coordinator_label: "ZONAL COORDINATOR",
+  coordinator_name: "Full Name",
+  coordinator_subtitle: "Programmes, events & joining a team",
+  coordinator_phone: "+91 98XXX XXXXX",
+  coordinator_email: "coordinator@jesusyouthpala.org",
+  coordinator_photo_asset_id: null,
+  coordinator_photo_url: null,
+  instagram_url: "https://instagram.com/jesusyouthpala",
+  youtube_url: "https://youtube.com/@jesusyouthpala",
+  facebook_url: "https://facebook.com/jesusyouthpala",
+  whatsapp_url: "https://chat.whatsapp.com/jesusyouthpala",
+};
+
+export async function getContactSettings(): Promise<ContactSettingsRecord> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CMS_CACHE_TAGS.contactSettings);
+
+  if (!hasSupabasePublicEnv()) return DEFAULT_CONTACT_SETTINGS;
+
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase
+    .from("contact_settings")
+    .select(
+      `
+      general_email, general_note,
+      director_label, director_name, director_subtitle, director_phone, director_email, director_photo_asset_id,
+      coordinator_label, coordinator_name, coordinator_subtitle, coordinator_phone, coordinator_email, coordinator_photo_asset_id,
+      instagram_url, youtube_url, facebook_url, whatsapp_url, updated_at,
+      director_photo:director_photo_asset_id ( public_url ),
+      coordinator_photo:coordinator_photo_asset_id ( public_url )
+    `
+    )
+    .eq("id", true)
+    .maybeSingle();
+
+  if (error || !data) return DEFAULT_CONTACT_SETTINGS;
+
+  const directorPhoto = Array.isArray(data.director_photo)
+    ? data.director_photo[0]
+    : data.director_photo;
+  const coordinatorPhoto = Array.isArray(data.coordinator_photo)
+    ? data.coordinator_photo[0]
+    : data.coordinator_photo;
+
+  return {
+    general_email: data.general_email ?? DEFAULT_CONTACT_SETTINGS.general_email,
+    general_note: data.general_note ?? DEFAULT_CONTACT_SETTINGS.general_note,
+    director_label: data.director_label ?? DEFAULT_CONTACT_SETTINGS.director_label,
+    director_name: data.director_name ?? DEFAULT_CONTACT_SETTINGS.director_name,
+    director_subtitle:
+      data.director_subtitle ?? DEFAULT_CONTACT_SETTINGS.director_subtitle,
+    director_phone: data.director_phone ?? DEFAULT_CONTACT_SETTINGS.director_phone,
+    director_email: data.director_email ?? DEFAULT_CONTACT_SETTINGS.director_email,
+    director_photo_asset_id: data.director_photo_asset_id ?? null,
+    director_photo_url: directorPhoto?.public_url ?? null,
+    coordinator_label:
+      data.coordinator_label ?? DEFAULT_CONTACT_SETTINGS.coordinator_label,
+    coordinator_name:
+      data.coordinator_name ?? DEFAULT_CONTACT_SETTINGS.coordinator_name,
+    coordinator_subtitle:
+      data.coordinator_subtitle ?? DEFAULT_CONTACT_SETTINGS.coordinator_subtitle,
+    coordinator_phone:
+      data.coordinator_phone ?? DEFAULT_CONTACT_SETTINGS.coordinator_phone,
+    coordinator_email:
+      data.coordinator_email ?? DEFAULT_CONTACT_SETTINGS.coordinator_email,
+    coordinator_photo_asset_id: data.coordinator_photo_asset_id ?? null,
+    coordinator_photo_url: coordinatorPhoto?.public_url ?? null,
+    instagram_url: data.instagram_url ?? "",
+    youtube_url: data.youtube_url ?? "",
+    facebook_url: data.facebook_url ?? "",
+    whatsapp_url: data.whatsapp_url ?? "",
+    updated_at: data.updated_at ?? null,
   };
 }

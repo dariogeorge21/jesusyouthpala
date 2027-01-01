@@ -115,6 +115,28 @@ export interface PrayerRecord {
   is_published: boolean;
 }
 
+export type MaterialContentFormat =
+  | "markdown"
+  | "plain_text"
+  | "gdrive_link"
+  | "file_upload";
+
+export interface MaterialRecord {
+  id: string;
+  slug: string;
+  display_order: number;
+  title: string;
+  content_format: MaterialContentFormat;
+  content: string | null;
+  gdrive_url: string | null;
+  file_asset_id: string | null;
+  file_url: string | null;
+  file_mime_type: string | null;
+  file_name: string | null;
+  excerpt: string;
+  is_published: boolean;
+}
+
 export type GalleryMediaType = "photo" | "video";
 
 export interface GalleryItemRecord {
@@ -193,4 +215,28 @@ export interface ContactMessageRecord {
   contacted_at: string | null;
   contacted_by: string | null;
   created_at: string;
+}
+
+export interface ContactSettingsRecord {
+  general_email: string;
+  general_note: string;
+  director_label: string;
+  director_name: string;
+  director_subtitle: string;
+  director_phone: string;
+  director_email: string;
+  director_photo_asset_id: string | null;
+  director_photo_url: string | null;
+  coordinator_label: string;
+  coordinator_name: string;
+  coordinator_subtitle: string;
+  coordinator_phone: string;
+  coordinator_email: string;
+  coordinator_photo_asset_id: string | null;
+  coordinator_photo_url: string | null;
+  instagram_url: string;
+  youtube_url: string;
+  facebook_url: string;
+  whatsapp_url: string;
+  updated_at?: string | null;
 }
