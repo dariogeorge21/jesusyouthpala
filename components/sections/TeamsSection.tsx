@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MaskHeading } from "@/components/motion/MaskHeading";
@@ -11,6 +12,114 @@ import type { ExtendedTeamItem } from "@/lib/cms/adapters";
 import { useMotionPrefs } from "@/lib/motion/useMotionPrefs";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const CIRCLE_RADIUS = 72;
+const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
+
+function DesktopCoordinatorCircle({
+  team,
+  isActive,
+  prefersReducedMotion,
+}: {
+  team: ExtendedTeamItem;
+  isActive: boolean;
+  prefersReducedMotion: boolean;
+}) {
+  return (
+    <div className="hidden lg:flex flex-col items-center text-center shrink-0 pr-2 xl:pr-6">
+      <div className="relative w-36 h-36 xl:w-40 xl:h-40 flex items-center justify-center">
+        {/* Exponential-speed drawn circle stroke */}
+        <svg
+          viewBox="0 0 160 160"
+          className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+          aria-hidden="true"
+        >
+          <circle
+            cx="80"
+            cy="80"
+            r={CIRCLE_RADIUS}
+            fill="none"
+            stroke="rgba(112, 75, 53, 0.14)"
+            strokeWidth="1.5"
+          />
+          <motion.circle
+            cx="80"
+            cy="80"
+            r={CIRCLE_RADIUS}
+            fill="none"
+            stroke="#704B35"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeDasharray={CIRCLE_CIRCUMFERENCE}
+            initial={false}
+            animate={{
+              strokeDashoffset:
+                isActive || prefersReducedMotion ? 0 : CIRCLE_CIRCUMFERENCE,
+            }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.65, ease: [0.16, 1, 0.3, 1] }
+            }
+          />
+        </svg>
+
+        {/* Coordinator Photo / Initials fading in as circle completes */}
+        <motion.div
+          initial={false}
+          animate={
+            isActive || prefersReducedMotion
+              ? { opacity: 1, scale: 1 }
+              : { opacity: 0, scale: 0.92 }
+          }
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.42, delay: isActive ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] }
+          }
+          className="relative w-[124px] h-[124px] xl:w-[138px] xl:h-[138px] rounded-full bg-platinum-silver ring-2 ring-white/90 shadow-[0_10px_28px_-12px_rgba(69,42,22,0.28)] flex items-center justify-center overflow-hidden"
+        >
+          {team.coordinatorImageUrl ? (
+            <Image
+              src={team.coordinatorImageUrl}
+              alt={team.coordinatorName}
+              fill
+              sizes="140px"
+              className="object-cover"
+            />
+          ) : (
+            <span className="font-display text-3xl text-on-surface">
+              {team.coordinatorInitials}
+            </span>
+          )}
+        </motion.div>
+      </div>
+
+      {/* Coordinator Role + Name revealed after photo */}
+      <motion.div
+        initial={false}
+        animate={
+          isActive || prefersReducedMotion
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: 8 }
+        }
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.36, delay: isActive ? 0.38 : 0, ease: [0.22, 1, 0.36, 1] }
+        }
+        className="mt-3 flex flex-col items-center max-w-[190px]"
+      >
+        <span className="font-label text-[10px] tracking-[0.14em] uppercase text-on-surface-muted leading-tight">
+          TEAM COORDINATOR
+        </span>
+        <span className="mt-0.5 font-body text-sm font-medium text-on-surface leading-snug truncate max-w-full">
+          {team.coordinatorName}
+        </span>
+      </motion.div>
+    </div>
+  );
+}
 
 export function TeamsSection({
   teams = [],
@@ -415,19 +524,27 @@ export function TeamsSection({
                       </span>
                     </div>
 
-                    {/* Middle: Team Name + Description */}
-                    <div className="relative z-10 my-auto py-1">
-                      <h3 className="font-display text-[26px] @[480px]:text-[36px] @[600px]:text-display-sm leading-tight text-on-surface">
-                        {team.name}
-                      </h3>
-                      <p className="mt-2 @[480px]:mt-gutter-md font-body text-[14px] @[480px]:text-body-md leading-snug @[480px]:leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
-                        {team.description}
-                      </p>
+                    {/* Middle: Team Name + Description (left) + Desktop Circled Coordinator (right) */}
+                    <div className="relative z-10 my-auto py-1 flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+                      <div className="min-w-0">
+                        <h3 className="font-display text-[26px] @[480px]:text-[36px] @[600px]:text-display-sm leading-tight text-on-surface">
+                          {team.name}
+                        </h3>
+                        <p className="mt-2 @[480px]:mt-gutter-md font-body text-[14px] @[480px]:text-body-md leading-snug @[480px]:leading-relaxed text-on-surface-muted max-w-[440px] text-pretty">
+                          {team.description}
+                        </p>
+                      </div>
+
+                      <DesktopCoordinatorCircle
+                        team={team}
+                        isActive={isActive}
+                        prefersReducedMotion={prefersReducedMotion}
+                      />
                     </div>
 
-                    {/* Bottom Row: Coordinator + CTA */}
-                    <div className="relative z-10 shrink-0 border-t border-primary/20 pt-3.5 @[520px]:pt-gutter-lg flex flex-col @[520px]:flex-row @[520px]:items-center @[520px]:justify-between gap-2.5 @[520px]:gap-4">
-                      <div className="flex items-center gap-gutter-sm @[520px]:gap-gutter-md min-w-0">
+                    {/* Bottom Row: Mobile Coordinator + CTA */}
+                    <div className="relative z-10 shrink-0 border-t border-primary/20 pt-3.5 @[520px]:pt-gutter-lg flex flex-col @[520px]:flex-row @[520px]:items-center @[520px]:justify-between lg:justify-end gap-2.5 @[520px]:gap-4">
+                      <div className="flex lg:hidden items-center gap-gutter-sm @[520px]:gap-gutter-md min-w-0">
                         <div className="relative w-10 h-10 @[520px]:w-[52px] @[520px]:h-[52px] rounded-full bg-platinum-silver ring-2 ring-white/80 flex items-center justify-center shrink-0 overflow-hidden">
                           {team.coordinatorImageUrl ? (
                             <Image
