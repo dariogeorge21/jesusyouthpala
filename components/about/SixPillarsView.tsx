@@ -86,12 +86,25 @@ export function SixPillarsView() {
 
     updateWords();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const section = params.get("section");
+    if (!section) return;
+    const target = document.getElementById(section);
+    if (!target) return;
+    const timer = window.setTimeout(() => {
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
   }, [prefersReducedMotion]);
 
   // 3D scroll-driven rotation for the Six Pillars orbital spheres (desktop & mobile)
