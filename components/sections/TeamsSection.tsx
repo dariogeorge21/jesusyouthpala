@@ -121,6 +121,57 @@ function DesktopCoordinatorCircle({
   );
 }
 
+function MagneticExploreTeamLink({
+  href,
+  isActive,
+  disabledMotion,
+  onAnchorClick,
+}: {
+  href: string;
+  isActive: boolean;
+  disabledMotion: boolean;
+  onAnchorClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  return (
+    <motion.a
+      href={href}
+      tabIndex={isActive ? 0 : -1}
+      onClick={onAnchorClick}
+      onMouseMove={(e) => {
+        if (disabledMotion) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
+        const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 8;
+        setOffset({ x: dx, y: dy });
+      }}
+      onMouseLeave={() => {
+        if (offset.x !== 0 || offset.y !== 0) setOffset({ x: 0, y: 0 });
+      }}
+      animate={disabledMotion ? undefined : { x: offset.x, y: offset.y }}
+      whileTap={disabledMotion ? undefined : { scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 320, damping: 22, mass: 0.6 }}
+      className="team-cta min-h-[44px] shrink-0 inline-flex items-center justify-between @[520px]:justify-start gap-gutter-sm @[520px]:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      <span className="font-label text-label-xs @[520px]:text-label-md uppercase text-on-surface whitespace-nowrap">
+        Explore the team
+      </span>
+      <motion.span
+        animate={
+          disabledMotion
+            ? undefined
+            : { x: offset.x * 0.35, y: offset.y * 0.35 }
+        }
+        transition={{ type: "spring", stiffness: 360, damping: 20, mass: 0.5 }}
+        className="team-cta-btn w-9 h-9 @[520px]:w-11 @[520px]:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm @[520px]:text-base leading-none shrink-0"
+      >
+        <span aria-hidden="true">↗</span>
+      </motion.span>
+    </motion.a>
+  );
+}
+
 export function TeamsSection({
   teams = [],
 }: {
@@ -135,7 +186,7 @@ export function TeamsSection({
   const triggerRef = useRef<ScrollTrigger | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const { prefersReducedMotion } = useMotionPrefs();
+  const { prefersReducedMotion, isTouchDevice } = useMotionPrefs();
   const { scrollTo } = useSmoothScroll();
 
   useEffect(() => {
@@ -570,24 +621,17 @@ export function TeamsSection({
                         </div>
                       </div>
 
-                      <a
+                      <MagneticExploreTeamLink
                         href={team.href}
-                        tabIndex={isActive ? 0 : -1}
-                        onClick={(e) => {
+                        isActive={isActive}
+                        disabledMotion={prefersReducedMotion || isTouchDevice}
+                        onAnchorClick={(e) => {
                           if (team.href.startsWith("#")) {
                             e.preventDefault();
                             scrollTo(team.href);
                           }
                         }}
-                        className="team-cta min-h-[44px] shrink-0 inline-flex items-center justify-between @[520px]:justify-start gap-gutter-sm @[520px]:gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                      >
-                        <span className="font-label text-label-xs @[520px]:text-label-md uppercase text-on-surface whitespace-nowrap">
-                          Explore the team
-                        </span>
-                        <span className="team-cta-btn w-9 h-9 @[520px]:w-11 @[520px]:h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm @[520px]:text-base leading-none shrink-0">
-                          <span aria-hidden="true">↗</span>
-                        </span>
-                      </a>
+                      />
                     </div>
                   </article>
                 );
