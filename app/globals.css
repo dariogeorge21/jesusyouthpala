@@ -212,25 +212,19 @@
   font-variation-settings: "SOFT" 65, "WONK" 0;
 }
 
-.zebra-mini {
-  background-image: repeating-linear-gradient(
-    20deg,
-    #6F4E37 0px,
-    #6F4E37 5px,
-    #F7F3EE 5px,
-    #F7F3EE 10px
-  );
+/* Nav exponential border draw & rectangular border loading spinner */
+@keyframes navBorderOrbit {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
 }
 
-.nav-anchor .nav-zebra-bar {
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-anchor:hover .nav-zebra-bar,
-.nav-anchor:focus-visible .nav-zebra-bar {
-  transform: scaleX(1);
+.nav-border-spinner {
+  stroke-dasharray: 28 72;
+  animation: navBorderOrbit 850ms linear infinite;
 }
 
 .ig-corner-link {
@@ -1233,7 +1227,7 @@
   .cms-btn-press:active:not(:disabled) {
     transform: none;
   }
-  .nav-anchor .nav-zebra-bar,
+  .nav-border-spinner,
   .ig-corner-link,
   .ig-corner-label,
   .ig-notch-svg,

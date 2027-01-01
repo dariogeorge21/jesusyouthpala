@@ -20,8 +20,11 @@ export function HeroHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeHref, setActiveHref] = useState<string>("");
+  const [hoveredNavIdx, setHoveredNavIdx] = useState<number | null>(null);
+  const [loadingHref, setLoadingHref] = useState<string | null>(null);
   const [igExpanded, setIgExpanded] = useState(false);
   const [mobileIgHold, setMobileIgHold] = useState(false);
+  const loadingTimerRef = useRef<number | null>(null);
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -104,11 +107,33 @@ export function HeroHeader() {
     };
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setLoadingHref(null);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (loadingTimerRef.current !== null) {
+        window.clearTimeout(loadingTimerRef.current);
+      }
+    };
+  }, [pathname]);
+
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
   ) => {
     setMobileMenuOpen(false);
+    if (href !== "#top") {
+      setLoadingHref(href);
+      if (loadingTimerRef.current !== null) {
+        window.clearTimeout(loadingTimerRef.current);
+      }
+      loadingTimerRef.current = window.setTimeout(() => {
+        loadingTimerRef.current = null;
+        setLoadingHref(null);
+      }, 650);
+    }
     if (isHome && href.startsWith("#")) {
       e.preventDefault();
       scrollTo(href);
@@ -329,31 +354,113 @@ export function HeroHeader() {
           </span>
         </a>
 
-        <nav aria-label="Primary Navigation" className="hidden lg:block mx-auto">
-          <ul className="flex items-center gap-6 xl:gap-10">
-            {HERO_NAV_ITEMS.map((item) => {
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden lg:block mx-auto"
+          onMouseLeave={() => setHoveredNavIdx(null)}
+        >
+          <ul className="flex items-center gap-4 xl:gap-8">
+            {HERO_NAV_ITEMS.map((item, idx) => {
               const isActive = isHome
                 ? activeHref === item.href
                 : (pathname === "/calendar" && item.href === "#gatherings") ||
                   (pathname.startsWith("/teams") && item.href === "#ministries");
+              const isHovered = hoveredNavIdx === idx;
+              const isLoading = loadingHref === item.href;
+              const isFocusedOrSelected = isHovered || isLoading;
+
+              // macOS Dock / Fisheye Magnification + Neighbor Repulsion
+              let targetScale = 1;
+              let targetX = 0;
+              let targetY = 0;
+              if (!prefersReducedMotion && hoveredNavIdx !== null) {
+                const dist = Math.abs(idx - hoveredNavIdx);
+                if (dist === 0) {
+                  targetScale = 1.16;
+                  targetY = -3;
+                } else if (dist === 1) {
+                  targetScale = 1.04;
+                  targetX = idx < hoveredNavIdx ? -12 : 12;
+                  targetY = -0.5;
+                } else {
+                  targetScale = 0.99;
+                  targetX = idx < hoveredNavIdx ? -6 : 6;
+                }
+              }
+
               return (
-                <li key={item.href} className="relative">
+                <motion.li
+                  key={item.href}
+                  className="relative"
+                  animate={{
+                    scale: targetScale,
+                    x: targetX,
+                    y: targetY,
+                  }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: MOTION_DURATIONS.reduced }
+                      : { type: "spring", stiffness: 380, damping: 24, mass: 0.7 }
+                  }
+                  style={{ zIndex: isHovered ? 20 : 1 }}
+                >
                   <a
                     href={resolveHref(item.href)}
                     onClick={(e) => handleNavClick(e, item.href)}
+                    onMouseEnter={() => setHoveredNavIdx(idx)}
+                    onFocus={() => setHoveredNavIdx(idx)}
+                    onBlur={() => setHoveredNavIdx(null)}
                     aria-current={isActive && !isHome ? "page" : undefined}
-                    className="nav-anchor relative inline-flex items-baseline pb-1.5 font-label text-label-sm uppercase text-on-surface hover:text-on-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary whitespace-nowrap"
+                    aria-busy={isLoading || undefined}
+                    className={`relative inline-flex items-baseline px-3 py-1.5 rounded-lg font-label text-label-sm uppercase transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary whitespace-nowrap ${
+                      isFocusedOrSelected
+                        ? "text-on-secondary"
+                        : "text-on-surface"
+                    }`}
                   >
-                    <span>
+                    {/* Exponential Border Line Draw / Rectangular Border Loading Spinner */}
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+                    >
+                      <motion.rect
+                        x="0.75"
+                        y="0.75"
+                        width="calc(100% - 1.5px)"
+                        height="calc(100% - 1.5px)"
+                        rx="8"
+                        ry="8"
+                        fill="none"
+                        stroke="#6F4E37"
+                        strokeWidth={isLoading ? "1.6" : "1.25"}
+                        pathLength={100}
+                        initial={false}
+                        animate={
+                          isLoading
+                            ? { opacity: 0.9 }
+                            : {
+                                pathLength: isHovered ? 1 : 0,
+                                opacity: isHovered ? 0.85 : 0,
+                              }
+                        }
+                        transition={{
+                          duration: prefersReducedMotion ? 0.12 : 0.42,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        className={
+                          isLoading && !prefersReducedMotion
+                            ? "nav-border-spinner"
+                            : ""
+                        }
+                      />
+                    </svg>
+
+                    <span className="relative z-10">
                       {item.label}
                       <sup className="ml-0.5 text-[9px] text-on-surface-muted font-normal">
                         {item.index}
                       </sup>
                     </span>
-                    <span
-                      className="nav-zebra-bar zebra-mini absolute left-0 right-0 bottom-0 h-1"
-                      aria-hidden="true"
-                    />
                   </a>
                   {isActive && (
                     <motion.span
@@ -367,7 +474,7 @@ export function HeroHeader() {
                       aria-hidden="true"
                     />
                   )}
-                </li>
+                </motion.li>
               );
             })}
           </ul>
