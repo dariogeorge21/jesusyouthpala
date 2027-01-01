@@ -8,7 +8,9 @@ export function ChurchPrayersStrip({
 }: {
   prayers?: PrayerRecord[];
 }) {
-  const items: PrayerRecord[] = prayers;
+  const items: PrayerRecord[] = [...prayers]
+    .sort((a, b) => a.display_order - b.display_order)
+    .slice(0, 4);
 
   return (
     <div
@@ -22,7 +24,7 @@ export function ChurchPrayersStrip({
 
         <Link
           href="/prayers"
-          className="inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          className="hidden md:inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span className="font-label text-label-md uppercase text-on-surface border-b border-primary/40 pb-0.5 group-hover:border-primary transition-colors">
             EXPLORE PRAYERS
@@ -72,6 +74,24 @@ export function ChurchPrayersStrip({
           })}
         </div>
       )}
+
+      {/* Mobile CTA placed below all shown prayers */}
+      <div className="mt-6 flex justify-start md:hidden">
+        <Link
+          href="/prayers"
+          className="min-h-[44px] inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <span className="font-label text-label-md uppercase text-on-surface border-b border-primary/40 pb-0.5 group-hover:border-primary transition-colors">
+            EXPLORE PRAYERS
+          </span>
+          <span
+            className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-base leading-none group-hover:bg-on-secondary transition-colors"
+            aria-hidden="true"
+          >
+            ↗
+          </span>
+        </Link>
+      </div>
     </div>
   );
 }
