@@ -21,7 +21,11 @@ const TIER_SORT_WEIGHT: Record<TeamMemberTier, number> = {
   core_team_coordinator: 3,
   core_team_asst_coordinator: 4,
   core_member: 5,
-  member: 6,
+  responsible: 6,
+  elder: 7,
+  chaplain: 8,
+  animator: 9,
+  member: 10,
 };
 
 function sortMembersByHierarchy(list: TeamMemberRecord[]): TeamMemberRecord[] {

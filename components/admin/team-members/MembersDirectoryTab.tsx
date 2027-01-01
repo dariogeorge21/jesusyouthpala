@@ -180,6 +180,10 @@ export function MembersDirectoryTab({
               Core Team Asst Coordinator
             </option>
             <option value="core_member">Core Team Member</option>
+            <option value="responsible">Responsible</option>
+            <option value="elder">Elder</option>
+            <option value="chaplain">Chaplain</option>
+            <option value="animator">Animator</option>
             <option value="member">Member</option>
           </select>
 

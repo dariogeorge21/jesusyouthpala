@@ -13,6 +13,10 @@ export const TIER_LABELS: Record<string, string> = {
   core_team_coordinator: "Core Team Coordinator",
   core_team_asst_coordinator: "Core Team Asst Coordinator",
   core_member: "Core Team Member",
+  responsible: "Responsible",
+  elder: "Elder",
+  chaplain: "Chaplain",
+  animator: "Animator",
   member: "Member",
 };
 
@@ -23,6 +27,10 @@ export const TIER_BADGE_STYLES: Record<string, string> = {
   core_team_coordinator: "bg-[#EDE2D6] text-[#5E3E2B] border-[#DFCBB8]",
   core_team_asst_coordinator: "bg-[#F5ECE2] text-[#6F4E37] border-[#E9E0D7]",
   core_member: "bg-[#F6F2ED] text-[#5C4B3E] border-[#E9E0D7]",
+  responsible: "bg-[#EFE6DC] text-[#5B3D29] border-[#DEC8B4]",
+  elder: "bg-[#EFE8DF] text-[#5D4432] border-[#DECBB8]",
+  chaplain: "bg-[#EAE3DA] text-[#4E3829] border-[#D5C3B0]",
+  animator: "bg-[#F4ECE3] text-[#6B4B36] border-[#E4D2C1]",
   member: "bg-white text-[#5C544D] border-[#E9E0D7]",
 };
 

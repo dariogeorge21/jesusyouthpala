@@ -26,6 +26,10 @@ export type TeamMemberTier =
   | "core_team_coordinator"
   | "core_team_asst_coordinator"
   | "core_member"
+  | "responsible"
+  | "elder"
+  | "chaplain"
+  | "animator"
   | "member";
 
 export interface TeamGroupRecord {

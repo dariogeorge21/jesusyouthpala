@@ -35,7 +35,6 @@ const ROLE_OPTIONS: {
 }[] = [
   { key: "coordinator", label: "Coordinator", priority: 1 },
   { key: "assistant_coordinator", label: "Asst Coordinator", priority: 2 },
-  { key: "member", label: "Member", priority: 6 },
   { key: "core_team_coordinator", label: "Core Team Coordinator", priority: 3 },
   {
     key: "core_team_asst_coordinator",
@@ -43,6 +42,11 @@ const ROLE_OPTIONS: {
     priority: 4,
   },
   { key: "core_member", label: "Core Team Member", priority: 5 },
+  { key: "responsible", label: "Responsible", priority: 6 },
+  { key: "elder", label: "Elder", priority: 7 },
+  { key: "chaplain", label: "Chaplain", priority: 8 },
+  { key: "animator", label: "Animator", priority: 9 },
+  { key: "member", label: "Member", priority: 10 },
 ];
 
 const ROLE_BY_LABEL = new Map<string, Exclude<TeamMemberTier, "leader">>(
