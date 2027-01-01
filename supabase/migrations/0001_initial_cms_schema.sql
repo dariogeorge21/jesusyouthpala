@@ -34,6 +34,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- 0. CLEAN TEARDOWN OF PREVIOUSLY EXECUTED CMS SCHEMA OBJECTS
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS
+  public.contact_messages,
   public.audit_logs,
   public.announcements,
   public.activities,
@@ -1233,6 +1234,47 @@ CREATE POLICY "Active admins insert audit logs" ON public.audit_logs
   FOR INSERT WITH CHECK (public.is_active_admin());
 
 -- ----------------------------------------------------------------------------
+-- 12B. CONTACT MESSAGES (Public submit; Council Super Admin read/manage)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.contact_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) BETWEEN 2 AND 120),
+  email TEXT NOT NULL CHECK (char_length(trim(email)) BETWEEN 3 AND 180),
+  phone TEXT NOT NULL CHECK (char_length(trim(phone)) BETWEEN 7 AND 24),
+  enquiry_type TEXT NOT NULL CHECK (
+    enquiry_type IN (
+      'About Jesus Youth',
+      'Programes & Gatherings',
+      'Spritual Guide',
+      'Vocation & Discernment guide',
+      'Others'
+    )
+  ),
+  message TEXT NOT NULL CHECK (char_length(trim(message)) BETWEEN 10 AND 500),
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'read', 'replied', 'archived')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created
+  ON public.contact_messages (created_at DESC);
+
+ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public submit contact messages" ON public.contact_messages;
+CREATE POLICY "Public submit contact messages" ON public.contact_messages
+  FOR INSERT WITH CHECK (
+    char_length(trim(full_name)) BETWEEN 2 AND 120
+    AND char_length(trim(email)) BETWEEN 3 AND 180
+    AND char_length(trim(phone)) BETWEEN 7 AND 24
+    AND char_length(trim(message)) BETWEEN 10 AND 500
+    AND status = 'new'
+  );
+
+DROP POLICY IF EXISTS "Super admins manage contact messages" ON public.contact_messages;
+CREATE POLICY "Super admins manage contact messages" ON public.contact_messages
+  FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
+
+-- ----------------------------------------------------------------------------
 -- 13. SCHEMA, TABLE, SEQUENCE & FUNCTION GRANTS
 -- (Required so Supabase Data API roles `anon`, `authenticated`, `service_role`
 --  can access objects governed by the RLS policies above.)
@@ -1261,6 +1303,7 @@ GRANT SELECT ON
 TO anon;
 
 GRANT SELECT, INSERT ON public.prayer_requests TO anon;
+GRANT INSERT ON public.contact_messages TO anon;
 
 GRANT EXECUTE ON FUNCTION
   public.increment_prayer_amen(UUID),

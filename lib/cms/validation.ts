@@ -512,3 +512,40 @@ export const AdminUserUpdateSchema = z.object({
   is_active: z.boolean().optional(),
   memberships: z.array(MembershipPermissionSchema).optional(),
 });
+
+export const CONTACT_ENQUIRY_TYPES = [
+  "About Jesus Youth",
+  "Programes & Gatherings",
+  "Spritual Guide",
+  "Vocation & Discernment guide",
+  "Others",
+] as const;
+
+export const ContactMessageSchema = z.object({
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Please enter your full name (at least 2 characters).")
+    .max(120, "Name is too long."),
+  email: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address, e.g. name@example.com.")
+    .max(180, "Email address is too long."),
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (val) => {
+        const digits = val.replace(/\D/g, "");
+        return digits.length >= 10 && digits.length <= 15 && /^[+\d\s\-()]+$/.test(val);
+      },
+      { message: "Please enter a valid mobile number (10–15 digits)." }
+    ),
+  enquiry_type: z.enum(CONTACT_ENQUIRY_TYPES),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Please write at least 10 characters in your message.")
+    .max(500, "Message must be 500 characters or fewer."),
+});
