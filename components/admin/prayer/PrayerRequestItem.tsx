@@ -1,9 +1,9 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { CmsAnimatedRow } from "@/components/admin/CmsUiPrimitives";
 import { RollingPrayerCount } from "@/components/admin/prayer/PraySlideControl";
+import { HoldToPrayFingerprint } from "@/components/prayer/HoldToPrayFingerprint";
 import {
   snapshotElementCenter,
   type ParticleOriginSnapshot,
@@ -73,7 +73,6 @@ export function PrayerRequestItem({
   onToggleApproval: (origin: ParticleOriginSnapshot | null) => void;
   onDelete: (origin: ParticleOriginSnapshot | null) => void;
 }) {
-  const prefersReduced = useReducedMotion();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const isAnonymous = request.author_name.trim().toLowerCase() === "anonymous";
@@ -192,54 +191,14 @@ export function PrayerRequestItem({
         </div>
 
         {/* B. Action Area */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0 lg:pt-0.5">
-          {/* Primary Action: I Prayed */}
-          <motion.button
-            type="button"
-            disabled={hasPrayed || pending.deleting}
-            whileTap={prefersReduced || hasPrayed ? undefined : { scale: 0.97 }}
-            onClick={(e) => onPray(snapshotElementCenter(e.currentTarget))}
-            aria-label={
-              hasPrayed
-                ? `Already prayed for ${request.author_name}`
-                : `Pray for ${request.author_name}`
-            }
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-all ${
-              hasPrayed
-                ? "border border-emerald-700/25 bg-emerald-50 text-emerald-900 cursor-default"
-                : "bg-emerald-800 text-white shadow-xs hover:bg-emerald-900 cursor-pointer disabled:opacity-60"
-            }`}
-          >
-            {hasPrayed ? (
-              <>
-                <svg
-                  className="h-3.5 w-3.5 text-emerald-700"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span>Prayed ✓</span>
-              </>
-            ) : (
-              <>
-                <svg
-                  className="h-3.5 w-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                </svg>
-                <span>I Prayed</span>
-              </>
-            )}
-          </motion.button>
+        <div className="flex flex-wrap items-center gap-3 shrink-0 lg:pt-0.5">
+          {/* Primary Action: Hold-to-Pray Fingerprint (Hail Mary Recitation) */}
+          <HoldToPrayFingerprint
+            prayed={hasPrayed}
+            onComplete={(origin) => {
+              if (!pending.deleting) onPray(origin);
+            }}
+          />
 
           {/* Secondary Action: Share to WhatsApp */}
           <a

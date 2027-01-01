@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MaskHeading } from "@/components/motion/MaskHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
@@ -52,8 +53,8 @@ export function PrayerCornerSection({
             </div>
 
             <div className="lg:col-span-4 lg:col-start-9 flex items-center lg:justify-end gap-gutter-md pb-1">
-              <a
-                href="#prayers-of-the-church"
+              <Link
+                href="/prayers"
                 className="inline-flex items-center gap-gutter-md group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <span className="font-label text-label-md uppercase text-on-surface border-b border-primary/40 pb-0.5 group-hover:border-primary transition-colors">
@@ -65,7 +66,7 @@ export function PrayerCornerSection({
                 >
                   ↗
                 </span>
-              </a>
+              </Link>
             </div>
           </div>
         </header>
