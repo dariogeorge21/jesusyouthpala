@@ -1783,3 +1783,69 @@ export async function toggleAnnouncementPublishedAction(
     return handleActionError(err);
   }
 }
+
+// ============================================================================
+// CONTACT MESSAGES (Council Super Admin Only)
+// ============================================================================
+export async function toggleContactMessageContactedAction(
+  id: string,
+  contacted: boolean
+): Promise<ActionResult> {
+  try {
+    const session = await requireSuperAdminApiSession();
+    const admin = createAdminSupabaseClient();
+
+    const { error } = await admin
+      .from("contact_messages")
+      .update({
+        contacted,
+        status: contacted ? "read" : "new",
+        contacted_at: contacted ? new Date().toISOString() : null,
+        contacted_by: contacted ? session.userId : null,
+      })
+      .eq("id", id);
+
+    if (error) return { ok: false, error: error.message };
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: contacted
+        ? "contact_message.marked_contacted"
+        : "contact_message.marked_uncontacted",
+      entityType: "contact_messages",
+      entityId: id,
+    });
+
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}
+
+export async function deleteContactMessageAction(
+  id: string
+): Promise<ActionResult> {
+  try {
+    const session = await requireSuperAdminApiSession();
+    const admin = createAdminSupabaseClient();
+    const { error } = await admin
+      .from("contact_messages")
+      .delete()
+      .eq("id", id);
+
+    if (error) return { ok: false, error: error.message };
+
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "contact_message.deleted",
+      entityType: "contact_messages",
+      entityId: id,
+    });
+
+    revalidateWorkspaces();
+    return { ok: true };
+  } catch (err) {
+    return handleActionError(err);
+  }
+}

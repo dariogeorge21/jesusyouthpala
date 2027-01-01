@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   CloudIcon,
+  EnvelopeIcon,
   HeartIcon,
   HomeIcon,
   MegaphoneIcon,
@@ -390,6 +391,12 @@ export function AdminSidebar({
         perms.canReadAnnouncements ||
         perms.canCreateAnnouncements,
       Icon: MegaphoneIcon,
+    },
+    {
+      href: `${activeBasePath}/contacts`,
+      label: "Contacts",
+      visible: isCouncil && isSuper,
+      Icon: EnvelopeIcon,
     },
     {
       href: `${activeBasePath}/media`,

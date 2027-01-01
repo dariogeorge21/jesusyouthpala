@@ -180,3 +180,17 @@ export interface MediaAssetRecord {
   uploaded_by: string | null;
   created_at: string;
 }
+
+export interface ContactMessageRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  enquiry_type: string;
+  message: string;
+  status: "new" | "read" | "replied" | "archived";
+  contacted: boolean;
+  contacted_at: string | null;
+  contacted_by: string | null;
+  created_at: string;
+}

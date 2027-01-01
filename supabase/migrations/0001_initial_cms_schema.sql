@@ -1252,11 +1252,16 @@ CREATE TABLE IF NOT EXISTS public.contact_messages (
   ),
   message TEXT NOT NULL CHECK (char_length(trim(message)) BETWEEN 10 AND 500),
   status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'read', 'replied', 'archived')),
+  contacted BOOLEAN NOT NULL DEFAULT false,
+  contacted_at TIMESTAMPTZ,
+  contacted_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created
   ON public.contact_messages (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_contacted
+  ON public.contact_messages (contacted, created_at DESC);
 
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 
@@ -1268,6 +1273,7 @@ CREATE POLICY "Public submit contact messages" ON public.contact_messages
     AND char_length(trim(phone)) BETWEEN 7 AND 24
     AND char_length(trim(message)) BETWEEN 10 AND 500
     AND status = 'new'
+    AND contacted = false
   );
 
 DROP POLICY IF EXISTS "Super admins manage contact messages" ON public.contact_messages;
