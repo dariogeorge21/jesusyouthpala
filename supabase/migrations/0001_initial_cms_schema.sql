@@ -123,6 +123,10 @@ CREATE TYPE public.team_member_tier_enum AS ENUM (
   'core_team_coordinator',
   'core_team_asst_coordinator',
   'core_member',
+  'responsible',
+  'elder',
+  'chaplain',
+  'animator',
   'member'
 );
 
