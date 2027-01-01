@@ -143,8 +143,8 @@ export function ExploreMoreSection() {
 
           {/* CELL 01: Check Out Our Materials */}
           <Reveal direction="fade" delay={0}>
-            <a
-              href="#about"
+            <Link
+              href="/prayers"
               className="zebra-cell tint-sand min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function ExploreMoreSection() {
                   </span>
                 </span>
               </div>
-            </a>
+            </Link>
           </Reveal>
 
           {/* CELL 02: Have a Prayer Request? */}
