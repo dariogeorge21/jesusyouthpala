@@ -261,6 +261,10 @@ export function ExploreMoreSection() {
           <Reveal direction="fade" delay={MOTION_STAGGER.default * 2}>
             <a
               href="#contact"
+              onClick={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent("jy:focus-contact-form"));
+              }}
               className="zebra-cell tint-platinum min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />

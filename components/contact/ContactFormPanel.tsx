@@ -21,10 +21,47 @@ export function ContactFormPanel() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
+  const [formHighlighted, setFormHighlighted] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
+  const fullNameRef = useRef<HTMLInputElement>(null);
+  const highlightTimerRef = useRef<number | null>(null);
   const { prefersReducedMotion } = useMotionPrefs();
   const [revealState, setRevealState] = useState<"idle" | "hidden" | "visible">("idle");
+
+  useEffect(() => {
+    const onFocusContactForm = () => {
+      const targetEl = panelRef.current ?? fullNameRef.current;
+      targetEl?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+
+      setFormHighlighted(true);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = window.setTimeout(() => {
+        setFormHighlighted(false);
+        highlightTimerRef.current = null;
+      }, 1900);
+
+      window.setTimeout(
+        () => {
+          fullNameRef.current?.focus({ preventScroll: true });
+        },
+        prefersReducedMotion ? 20 : 420
+      );
+    };
+
+    window.addEventListener("jy:focus-contact-form", onFocusContactForm);
+    return () => {
+      window.removeEventListener("jy:focus-contact-form", onFocusContactForm);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const el = panelRef.current;
@@ -86,7 +123,22 @@ export function ContactFormPanel() {
       }}
       className="lg:col-span-6 lg:col-start-7 flex lg:justify-end"
     >
-      <div className="relative form-glass rounded-deck w-full min-h-[620px] p-6 sm:p-gutter-xl overflow-hidden">
+      <div
+        className={`relative form-glass rounded-deck w-full min-h-[620px] p-6 sm:p-gutter-xl overflow-hidden transition-all duration-300 ${
+          formHighlighted
+            ? "ring-2 ring-emerald-600/45 border border-emerald-700/70 shadow-[0_14px_34px_-12px_rgba(4,120,87,0.38)]"
+            : ""
+        }`}
+      >
+        {formHighlighted && !prefersReducedMotion && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: "-110%" }}
+            animate={{ x: "130%" }}
+            transition={{ duration: 1.05, repeat: 1, ease: "easeInOut" }}
+            className="pointer-events-none absolute inset-y-0 z-20 w-1/2 bg-[linear-gradient(110deg,transparent_0%,rgba(16,185,129,0.2)_50%,transparent_100%)]"
+          />
+        )}
         <svg
           className="pointer-events-none absolute -top-20 -right-20 w-72 h-72"
           viewBox="0 0 280 280"
@@ -166,6 +218,7 @@ export function ContactFormPanel() {
                   </div>
                   <div className="relative">
                     <input
+                      ref={fullNameRef}
                       id="full-name"
                       name="fullName"
                       type="text"
