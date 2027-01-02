@@ -90,6 +90,7 @@ const ADMIN_TAB_LABELS: Record<string, string> = {
   gallery: "Gallery",
   "prayer-corner": "Prayer Corner",
   prayers: "Prayers",
+  materials: "Materials",
   media: "Media & Storage",
   access: "Access & Permissions",
 };

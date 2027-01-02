@@ -13,6 +13,7 @@ import {
   evaluateR2Quota,
   getR2LimitsConfig,
   isAllowedImageMimeType,
+  isAllowedMaterialMimeType,
   type R2QuotaEvaluation,
 } from "./config";
 
@@ -82,6 +83,8 @@ function sanitizeExtension(mimeType: string): string {
       return "webp";
     case "image/avif":
       return "avif";
+    case "application/pdf":
+      return "pdf";
     default:
       return "bin";
   }
@@ -91,7 +94,7 @@ export async function reserveAndCreatePresignedUpload(params: {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  module: "teams" | "activities" | "gallery" | "general";
+  module: "teams" | "activities" | "gallery" | "materials" | "general";
 }) {
   if (!hasR2Env()) {
     throw new R2QuotaError(
@@ -101,9 +104,16 @@ export async function reserveAndCreatePresignedUpload(params: {
     );
   }
 
-  if (!isAllowedImageMimeType(params.mimeType)) {
+  const allowedMime =
+    params.module === "materials"
+      ? isAllowedMaterialMimeType(params.mimeType)
+      : isAllowedImageMimeType(params.mimeType);
+
+  if (!allowedMime) {
     throw new R2QuotaError(
-      "Unsupported image format. Please upload JPEG, PNG, WebP, or AVIF.",
+      params.module === "materials"
+        ? "Unsupported format. Please upload an image (JPEG, PNG, WebP, AVIF) or PDF."
+        : "Unsupported image format. Please upload JPEG, PNG, WebP, or AVIF.",
       400,
       "INVALID_MIME_TYPE"
     );

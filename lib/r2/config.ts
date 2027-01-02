@@ -5,12 +5,25 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/avif",
 ] as const;
 
+export const ALLOWED_MATERIAL_MIME_TYPES = [
+  ...ALLOWED_IMAGE_MIME_TYPES,
+  "application/pdf",
+] as const;
+
 export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
+export type AllowedMaterialMimeType =
+  (typeof ALLOWED_MATERIAL_MIME_TYPES)[number];
 
 export function isAllowedImageMimeType(
   mime: string
 ): mime is AllowedImageMimeType {
   return (ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(mime);
+}
+
+export function isAllowedMaterialMimeType(
+  mime: string
+): mime is AllowedMaterialMimeType {
+  return (ALLOWED_MATERIAL_MIME_TYPES as readonly string[]).includes(mime);
 }
 
 export interface R2LimitsConfig {

@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   CloudIcon,
+  DocumentDuplicateIcon,
   EnvelopeIcon,
   HeartIcon,
   HomeIcon,
@@ -375,6 +376,12 @@ export function AdminSidebar({
       label: "Prayers (Markdown)",
       visible: perms.canPrayers,
       Icon: BookOpenIcon,
+    },
+    {
+      href: `${activeBasePath}/materials`,
+      label: "Materials",
+      visible: perms.canPrayers,
+      Icon: DocumentDuplicateIcon,
     },
     {
       href: `${activeBasePath}/gallery`,

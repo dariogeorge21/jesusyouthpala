@@ -4,6 +4,7 @@ import { CmsWorkspaceLoading } from "@/components/admin/CmsLoadingIndicator";
 import { CmsContentCrossfade } from "@/components/admin/CmsUiPrimitives";
 import { GalleryManager } from "@/components/admin/GalleryManager";
 import { GatheringsManager } from "@/components/admin/GatheringsManager";
+import { MaterialsManager } from "@/components/admin/MaterialsManager";
 import { MediaLibraryManager } from "@/components/admin/MediaLibraryManager";
 import { PrayerCornerManager } from "@/components/admin/PrayerCornerManager";
 import { PrayersManager } from "@/components/admin/PrayersManager";
@@ -17,6 +18,7 @@ import {
   loadWorkspaceActivitiesPageData,
   loadWorkspaceGalleryPageData,
   loadWorkspaceGatheringsPageData,
+  loadWorkspaceMaterialsPageData,
   loadWorkspaceMediaPageData,
   loadWorkspaceMembersPageData,
   loadWorkspaceOverviewData,
@@ -170,6 +172,28 @@ export function WorkspacePrayersView(props: WorkspaceViewProps) {
   return (
     <WorkspaceSuspenseBoundary>
       <WorkspacePrayersContent {...props} />
+    </WorkspaceSuspenseBoundary>
+  );
+}
+
+async function WorkspaceMaterialsContent({
+  workspaceKey,
+  isDynamicPortal,
+}: WorkspaceViewProps) {
+  const ctx = await requireWorkspaceContext(workspaceKey, { isDynamicPortal });
+  const data = await loadWorkspaceMaterialsPageData(ctx);
+
+  return (
+    <CmsContentCrossfade>
+      <MaterialsManager initialMaterials={data.materials} />
+    </CmsContentCrossfade>
+  );
+}
+
+export function WorkspaceMaterialsView(props: WorkspaceViewProps) {
+  return (
+    <WorkspaceSuspenseBoundary>
+      <WorkspaceMaterialsContent {...props} />
     </WorkspaceSuspenseBoundary>
   );
 }

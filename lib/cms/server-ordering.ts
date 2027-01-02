@@ -11,6 +11,7 @@ export type OrderedCmsTable =
   | "team_groups"
   | "team_members"
   | "prayers"
+  | "materials"
   | "gallery_items"
   | "activities"
   | "announcements";

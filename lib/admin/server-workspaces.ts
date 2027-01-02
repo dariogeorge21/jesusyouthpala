@@ -618,6 +618,46 @@ export async function loadWorkspacePrayersPageData(ctx: WorkspaceContext) {
   return { prayers: data ?? [] };
 }
 
+export async function loadWorkspaceMaterialsPageData(ctx: WorkspaceContext) {
+  if (!ctx.permissions.canPrayers) {
+    redirect(ctx.basePath);
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data } = await supabase
+    .from("materials")
+    .select(
+      `
+      id, slug, display_order, title, content_format, content, gdrive_url, file_asset_id, excerpt, is_published,
+      media_assets:file_asset_id ( public_url, mime_type, original_filename )
+    `
+    )
+    .order("display_order", { ascending: true });
+
+  const materials = (data ?? []).map((row) => {
+    const asset = Array.isArray(row.media_assets)
+      ? row.media_assets[0]
+      : row.media_assets;
+    return {
+      id: row.id,
+      slug: row.slug,
+      display_order: row.display_order,
+      title: row.title,
+      content_format: row.content_format,
+      content: row.content,
+      gdrive_url: row.gdrive_url,
+      file_asset_id: row.file_asset_id ?? null,
+      file_url: asset?.public_url ?? null,
+      file_mime_type: asset?.mime_type ?? null,
+      file_name: asset?.original_filename ?? null,
+      excerpt: row.excerpt ?? "",
+      is_published: row.is_published,
+    };
+  });
+
+  return { materials };
+}
+
 export async function loadWorkspaceGalleryPageData(ctx: WorkspaceContext) {
   if (!ctx.permissions.canGalleryImages && !ctx.permissions.canGalleryVideos) {
     redirect(ctx.basePath);

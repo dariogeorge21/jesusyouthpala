@@ -144,7 +144,7 @@ export function ExploreMoreSection() {
           {/* CELL 01: Check Out Our Materials */}
           <Reveal direction="fade" delay={0}>
             <Link
-              href="/prayers"
+              href="/materials"
               className="zebra-cell tint-sand min-h-[220px] lg:min-h-[280px] p-6 lg:p-12 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
             >
               <div className="zebra-overlay" aria-hidden="true" />

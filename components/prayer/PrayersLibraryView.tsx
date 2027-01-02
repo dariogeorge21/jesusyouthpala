@@ -701,6 +701,25 @@ export function PrayersLibraryView({ prayers }: { prayers: PrayerRecord[] }) {
           </div>
         </motion.div>
 
+        {/* Small Bottom Nav in Prayers Page */}
+        <nav
+          aria-label="Prayers page navigation"
+          className="mt-12 pt-7 border-t border-primary/20 flex flex-wrap items-center justify-between gap-4"
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-soft-white px-4 py-2 font-label text-label-xs uppercase text-on-surface hover:bg-warm-sand transition-colors"
+          >
+            ← Home
+          </Link>
+          <Link
+            href="/materials"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 font-label text-label-xs uppercase text-on-primary hover:bg-on-secondary transition-colors"
+          >
+            Explore Materials →
+          </Link>
+        </nav>
+
         {/* Inline Google Drive Preview Modal */}
         <DrivePreviewModal
           title={previewDoc?.title ?? ""}
