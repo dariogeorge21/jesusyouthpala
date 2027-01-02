@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Reveal, RevealStaggerItem } from "@/components/motion/Reveal";
 import { SectionIndex } from "@/components/motion/SectionIndex";
@@ -40,7 +41,46 @@ export function AboutPillarsSection() {
   const factRef = useRef<HTMLDivElement>(null);
   const [countValue, setCountValue] = useState(40);
   const hasCounted = useRef(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const [loadingPillarNum, setLoadingPillarNum] = useState<string | null>(null);
   const { prefersReducedMotion } = useMotionPrefs();
+  const navTimerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setLoadingPillarNum(null));
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handlePageShow = () => setLoadingPillarNum(null);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
+  const handlePillarNavigate = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    num: string,
+    href: string
+  ) => {
+    e.preventDefault();
+    if (loadingPillarNum) return;
+    setLoadingPillarNum(num);
+    navTimerRef.current = window.setTimeout(
+      () => {
+        router.push(href);
+        resetTimerRef.current = window.setTimeout(() => {
+          setLoadingPillarNum(null);
+        }, 650);
+      },
+      prefersReducedMotion ? 40 : 420
+    );
+  };
 
   // Word-by-word scroll-scrubbed reveal (opacity 0.2 -> 1)
   useEffect(() => {
@@ -229,7 +269,9 @@ export function AboutPillarsSection() {
           </Reveal>
 
           <div className="mt-gutter-xl grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
-            {SPIRITUAL_PILLARS.map((pillar, idx) => (
+            {SPIRITUAL_PILLARS.map((pillar, idx) => {
+              const isCardLoading = loadingPillarNum === pillar.num;
+              return (
               <RevealStaggerItem
                 key={pillar.num}
                 index={idx}
@@ -238,8 +280,18 @@ export function AboutPillarsSection() {
                 <a
                   href={pillar.href}
                   title={pillar.description}
-                  className={`pillar-card ${pillar.gradientClass} relative h-[320px] rounded-card p-gutter-md flex flex-col justify-between overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
+                  onClick={(e) => handlePillarNavigate(e, pillar.num, pillar.href)}
+                  aria-busy={isCardLoading || undefined}
+                  className={`pillar-card ${pillar.gradientClass} relative h-[320px] rounded-card p-gutter-md flex flex-col justify-between overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                    isCardLoading ? "ring-1 ring-primary/25 shadow-lg" : ""
+                  }`}
                 >
+                  {isCardLoading && (
+                    <span
+                      aria-hidden="true"
+                      className="pillar-rainbow-beam pointer-events-none absolute inset-0 z-20 rounded-card"
+                    />
+                  )}
                   <svg
                     className="pillar-rings pointer-events-none absolute inset-0 w-full h-full opacity-30"
                     viewBox="0 0 186 320"
@@ -275,18 +327,32 @@ export function AboutPillarsSection() {
                     <span className="font-title text-body-lg xl:text-title-md text-on-surface min-w-0">
                       {pillar.title}
                     </span>
-                    <span className="pillar-arrow-btn shrink-0 w-9 h-9 rounded-full border border-primary flex items-center justify-center text-on-surface">
-                      <span
-                        className="pillar-arrow-glyph inline-block text-sm leading-none"
-                        aria-hidden="true"
-                      >
-                        →
-                      </span>
+                    <span
+                      className={`pillar-arrow-btn shrink-0 w-9 h-9 rounded-full border flex items-center justify-center transition-all duration-200 ${
+                        isCardLoading
+                          ? "border-primary bg-primary text-on-primary scale-90"
+                          : "border-primary text-on-surface"
+                      }`}
+                    >
+                      {isCardLoading ? (
+                        <span
+                          className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span
+                          className="pillar-arrow-glyph inline-block text-sm leading-none"
+                          aria-hidden="true"
+                        >
+                          →
+                        </span>
+                      )}
                     </span>
                   </div>
                 </a>
               </RevealStaggerItem>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

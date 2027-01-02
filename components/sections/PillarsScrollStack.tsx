@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -14,8 +15,28 @@ export function PillarsScrollStack() {
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const triggerRef = useRef<ScrollTrigger | null>(null);
 
+  const router = useRouter();
+  const pathname = usePathname();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadingPillarNum, setLoadingPillarNum] = useState<string | null>(null);
   const { prefersReducedMotion } = useMotionPrefs();
+  const navTimerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setLoadingPillarNum(null));
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handlePageShow = () => setLoadingPillarNum(null);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    };
+  }, []);
   const { scrollTo } = useSmoothScroll();
 
   useEffect(() => {
@@ -248,6 +269,7 @@ export function PillarsScrollStack() {
           <div className="relative w-full h-full">
             {SPIRITUAL_PILLARS.map((pillar, idx) => {
               const isActive = idx === activeIndex;
+              const isCardLoading = loadingPillarNum === pillar.num;
 
               return (
                 <article
@@ -262,6 +284,12 @@ export function PillarsScrollStack() {
                   }}
                   className={`absolute left-0 right-0 top-[20px] sm:top-[32px] h-[370px] sm:h-[395px] rounded-deck p-5 sm:p-8 flex flex-col justify-between overflow-hidden will-change-transform border border-primary/15 shadow-[0_20px_44px_-14px_rgba(111,78,55,0.12)] ${pillar.gradientClass}`}
                 >
+                  {isCardLoading && (
+                    <span
+                      aria-hidden="true"
+                      className="pillar-rainbow-beam pointer-events-none absolute inset-0 z-20 rounded-deck"
+                    />
+                  )}
                   <svg
                     className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
                     viewBox="0 0 340 340"
@@ -309,19 +337,43 @@ export function PillarsScrollStack() {
                     <a
                       href={pillar.href}
                       tabIndex={isActive ? 0 : -1}
+                      aria-busy={isCardLoading || undefined}
                       onClick={(e) => {
+                        e.preventDefault();
                         if (pillar.href.startsWith("#")) {
-                          e.preventDefault();
                           scrollTo(pillar.href);
+                          return;
                         }
+                        if (loadingPillarNum) return;
+                        setLoadingPillarNum(pillar.num);
+                        navTimerRef.current = window.setTimeout(
+                          () => {
+                            router.push(pillar.href);
+                            resetTimerRef.current = window.setTimeout(() => {
+                              setLoadingPillarNum(null);
+                            }, 650);
+                          },
+                          prefersReducedMotion ? 40 : 420
+                        );
                       }}
                       className="min-h-[44px] inline-flex items-center gap-gutter-sm group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       <span className="font-label text-label-xs uppercase text-on-surface">
-                        Explore
+                        {isCardLoading ? "Opening…" : "Explore"}
                       </span>
-                      <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm leading-none group-hover:bg-on-secondary transition-colors shrink-0">
-                        <span aria-hidden="true">↗</span>
+                      <span
+                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary text-on-primary flex items-center justify-center text-sm leading-none group-hover:bg-on-secondary transition-all shrink-0 ${
+                          isCardLoading ? "scale-90" : ""
+                        }`}
+                      >
+                        {isCardLoading ? (
+                          <span
+                            className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span aria-hidden="true">↗</span>
+                        )}
                       </span>
                     </a>
                   </div>

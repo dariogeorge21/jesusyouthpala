@@ -1978,7 +1978,53 @@ body {
   animation: prayerLiquidShimmer 4.8s ease-in-out infinite alternate;
 }
 
+@property --pillar-beam-angle {
+  syntax: "<angle>";
+  initial-value: 135deg;
+  inherits: false;
+}
+
+@keyframes pillarRainbowBeamTravel {
+  0% {
+    --pillar-beam-angle: 135deg;
+    opacity: 0.45;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    --pillar-beam-angle: 495deg;
+    opacity: 1;
+  }
+}
+
+.pillar-rainbow-beam {
+  padding: 2.5px;
+  background: conic-gradient(
+    from var(--pillar-beam-angle, 135deg),
+    transparent 0deg,
+    #f59e0b 38deg,
+    #ec4899 95deg,
+    #8b5cf6 155deg,
+    #38bdf8 210deg,
+    #10b981 265deg,
+    transparent 315deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: pillarRainbowBeamTravel 0.9s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pillar-rainbow-beam {
+    animation: none;
+  }
   .prayer-spotlight,
   .prayer-peel-corner,
   .prayer-shine::after,
