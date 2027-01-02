@@ -157,8 +157,8 @@ export function MaterialsManager({
       setUploadError("File cannot be empty.");
       return;
     }
-    if (file.size > UPLOAD_VALIDATION_RULES.maxUploadBytes) {
-      setUploadError("File exceeds the 5 MB upload limit.");
+    if (file.size > UPLOAD_VALIDATION_RULES.maxMaterialUploadBytes) {
+      setUploadError("File exceeds the 25 MB upload limit.");
       return;
     }
     if (
@@ -534,7 +534,7 @@ export function MaterialsManager({
             {contentFormat === "file_upload" && (
               <div className="space-y-3">
                 <span className="block font-label text-label-xs uppercase text-on-surface-muted">
-                  Upload Document or Image (JPG, PNG, WebP, AVIF, PDF · Max 5 MB) *
+                  Upload Document or Image (JPG, PNG, WebP, AVIF, PDF · Max 25 MB) *
                 </span>
 
                 <div
@@ -612,7 +612,7 @@ export function MaterialsManager({
                         </button>
                       </p>
                       <p className="text-xs text-on-surface-muted">
-                        Accepted: JPG, PNG, WebP, AVIF, PDF · Max 5 MB
+                        Accepted: JPG, PNG, WebP, AVIF, PDF · Max 25 MB
                       </p>
                     </div>
                   )}

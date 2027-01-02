@@ -120,9 +120,13 @@ export async function reserveAndCreatePresignedUpload(params: {
   }
 
   const limits = getR2LimitsConfig();
-  if (params.sizeBytes <= 0 || params.sizeBytes > limits.maxFileBytes) {
+  const effectiveMaxBytes =
+    params.module === "materials"
+      ? limits.maxMaterialFileBytes
+      : limits.maxFileBytes;
+  if (params.sizeBytes <= 0 || params.sizeBytes > effectiveMaxBytes) {
     throw new R2QuotaError(
-      `File exceeds single-upload limit of ${Math.round(limits.maxFileBytes / 1_000_000)} MB.`,
+      `File exceeds single-upload limit of ${Math.round(effectiveMaxBytes / (1024 * 1024))} MB.`,
       413,
       "FILE_TOO_LARGE"
     );

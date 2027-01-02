@@ -24,6 +24,7 @@ const optionalUrlSchema = z
 export const UPLOAD_VALIDATION_RULES = {
   maxRawFileBytes: 15_000_000,
   maxUploadBytes: 5_242_880,
+  maxMaterialUploadBytes: 26_214_400, // 25 MB for Materials (PDF/Image)
   fileNameMax: 120,
   fileNameRegex: /^[a-zA-Z0-9._\-\s()]{1,120}$/,
   altTextMax: 160,
@@ -79,20 +80,27 @@ export const PresignMediaSchema = z.object({
     .int()
     .positive("File cannot be empty.")
     .max(
-      UPLOAD_VALIDATION_RULES.maxUploadBytes,
-      "File exceeds the 5 MB upload limit."
+      UPLOAD_VALIDATION_RULES.maxMaterialUploadBytes,
+      "File exceeds the 25 MB upload limit."
     ),
   module: z.enum(["teams", "activities", "gallery", "materials", "general"]),
 }).superRefine((val, ctx) => {
-  if (
-    val.module !== "materials" &&
-    !(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(val.mimeType)
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["mimeType"],
-      message: "Unsupported file type. Upload a JPG, PNG, WebP, or AVIF photo.",
-    });
+  if (val.module !== "materials") {
+    if (!(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(val.mimeType)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["mimeType"],
+        message:
+          "Unsupported file type. Upload a JPG, PNG, WebP, or AVIF photo.",
+      });
+    }
+    if (val.sizeBytes > UPLOAD_VALIDATION_RULES.maxUploadBytes) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sizeBytes"],
+        message: "Image exceeds the 5 MB upload limit.",
+      });
+    }
   }
 });
 
@@ -116,8 +124,8 @@ export const ConfirmMediaSchema = z.object({
     .int()
     .positive()
     .max(
-      UPLOAD_VALIDATION_RULES.maxUploadBytes,
-      "File exceeds the 5 MB upload limit."
+      UPLOAD_VALIDATION_RULES.maxMaterialUploadBytes,
+      "File exceeds the 25 MB upload limit."
     ),
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),

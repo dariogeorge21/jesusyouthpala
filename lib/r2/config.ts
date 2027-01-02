@@ -31,6 +31,7 @@ export interface R2LimitsConfig {
   warnStorageBytes: number;
   maxClassAOps: number;
   maxFileBytes: number;
+  maxMaterialFileBytes: number;
 }
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
@@ -62,12 +63,17 @@ export function getR2LimitsConfig(): R2LimitsConfig {
     process.env.R2_MAX_FILE_BYTES,
     5_242_880
   );
+  const maxMaterialFileBytes = parsePositiveInt(
+    process.env.R2_MAX_MATERIAL_FILE_BYTES,
+    26_214_400
+  );
 
   return {
     maxStorageBytes,
     warnStorageBytes,
     maxClassAOps,
     maxFileBytes,
+    maxMaterialFileBytes,
   };
 }
 
