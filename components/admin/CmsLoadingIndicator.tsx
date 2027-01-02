@@ -397,8 +397,7 @@ export function CmsRouteTransitionBar() {
  */
 export function CmsWorkspaceLoading() {
   const router = useRouter();
-  const pathname = usePathname();
-  const sectionName = resolveRouteTabName(pathname);
+  const [sectionName, setSectionName] = useState("Workspace");
   const [progress, setProgress] = useState(14);
   const [stageStep, setStageStep] = useState(1);
   const [isDelayed, setIsDelayed] = useState(false);
@@ -407,6 +406,9 @@ export function CmsWorkspaceLoading() {
   useEffect(() => {
     const startTime = performance.now();
     let lastShown = 14;
+    const rafIdInit = window.requestAnimationFrame(() => {
+      setSectionName(resolveRouteTabName(window.location.pathname));
+    });
     let rafId = 0;
 
     const tick = (now: number) => {
@@ -425,6 +427,7 @@ export function CmsWorkspaceLoading() {
     const delayTimer = window.setTimeout(() => setIsDelayed(true), 3500);
 
     return () => {
+      window.cancelAnimationFrame(rafIdInit);
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(step2Timer);
       window.clearTimeout(step3Timer);
