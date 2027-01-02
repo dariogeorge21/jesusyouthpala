@@ -36,6 +36,16 @@ const STATEMENT_WORDS = [
 export function SixPillarsView() {
   const [expandedId, setExpandedId] = useState<string>("prayer");
   const [activeChapterId, setActiveChapterId] = useState<string>("prayer");
+  const [yearsSinceStarted, setYearsSinceStarted] = useState<number | null>(
+    null
+  );
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setYearsSinceStarted(new Date().getFullYear() - 1985);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
   const { scrollTo } = useSmoothScroll();
   const statementRef = useRef<HTMLHeadingElement>(null);
   const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -372,7 +382,7 @@ export function SixPillarsView() {
           </div>
           <div className="pt-6 sm:pt-0 sm:pl-gutter-lg lg:pl-gutter-xl">
             <div className="font-display text-[32px] sm:text-[36px] lg:text-[44px] leading-[1.05] text-on-surface tabular-nums">
-              {new Date().getFullYear() - 1985}
+              {yearsSinceStarted ?? "—"}
             </div>
             <div className="mt-gutter-sm font-label text-label-xs uppercase text-on-surface-muted">
               YEARS SINCE STARTED
